@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -297,10 +296,10 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                     }
                 }
 
-                // --- Rechte Spalte: Ordnerliste (Drop-Ziele) mit Auto-Scroll ---
+                // --- Rechte Spalte: Ordnerliste (Drop-Ziele) mit Auto-Scroll, 50 % Breite ---
                 Column(
                     modifier = Modifier
-                        .widthIn(min = 200.dp, max = 300.dp)
+                        .weight(1f)
                         .fillMaxHeight()
                         .padding(vertical = 16.dp, horizontal = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
