@@ -90,11 +90,16 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
         ) {
             // --- Root-Ordner ---
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = state.rootUri?.let { "Root: $it" } ?: "Kein Root-Ordner gewählt (Default: Download)",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f)
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = state.rootUri?.let { "Root: $it" } ?: "Kein Root-Ordner gewählt (Default: Download)",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        text = "Hinweis: Im Picker in den gewünschten Ordner hinein navigieren, dann „Auswählen“ tippen.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
                 OutlinedButton(onClick = { rootPicker.launch(null) }) {
                     Text("Ordner wählen")
                 }
