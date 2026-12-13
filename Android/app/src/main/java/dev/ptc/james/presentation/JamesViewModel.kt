@@ -1,14 +1,12 @@
 package dev.ptc.james.presentation
 
 import android.app.Application
-import android.net.Uri
+import android.os.Environment
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import dev.ptc.james.data.fs.FileSystemMover
+import dev.ptc.james.data.fs.FileSystemScanner
 import dev.ptc.james.data.prefs.AssignmentRepositoryImpl
-import dev.ptc.james.data.saf.SafFileMover
-import dev.ptc.james.data.saf.SafFolderScanner
-import dev.ptc.james.data.saf.SafTargetFolder
-import dev.ptc.james.data.saf.treeUriToDocumentUri
 import dev.ptc.james.domain.model.ExtensionChip
 import dev.ptc.james.domain.model.FileEntry
 import dev.ptc.james.domain.model.FolderAssignment
@@ -23,18 +21,20 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Zentrales ViewModel: hält den UI-State und verdrahtet Domain-Logik mit Data-Schicht.
+ * Zentrales ViewModel: hält den UI-State und verdrahtet Domain-Logik mit der Data-Schicht.
+ *
+ * Dateizugriff direkt über das Dateisystem (erfordert „Zugriff auf alle Dateien“).
  */
 class JamesViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val scanner: FolderScanner = SafFolderScanner(application)
+    private val scanner: FolderScanner = FileSystemScanner()
+    private val mover = FileSystemMover()
     private val repository = AssignmentRepositoryImpl(application)
-    private val mover = SafFileMover(application)
-    private val targetFolder = SafTargetFolder(application)
 
     /** Aktueller UI-State. */
     data class UiState(
-        val rootUri: String? = null,
+        val rootPath: String? = null,
+        val hasAllFilesAccess: Boolean = false,
         val chips: List<ExtensionChip> = emptyList(),
         val selectedExtensions: Set<String> = emptySet(),
         val assignments: List<FolderAssignment> = emptyList(),
@@ -52,34 +52,42 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
     private var lastScannedFiles: List<FileEntry> = emptyList()
 
     init {
-        // Gespeicherte Werte (Root-Ordner, Zuweisungen) laden
         viewModelScope.launch {
             _state.update {
                 it.copy(
-                    rootUri = repository.getRootUri(),
-                    assignments = repository.getAssignments()
+                    rootPath = repository.getRootPath() ?: defaultRootPath(),
+                    assignments = repository.getAssignments(),
+                    hasAllFilesAccess = Environment.isExternalStorageManager()
                 )
             }
         }
     }
 
-    /** Wird aufgerufen, wenn der Nutzer den Root-Ordner über den SAF-Picker gewählt hat. */
-    fun onRootFolderPicked(uri: Uri) {
+    /** Default-Root: der Download-Ordner. */
+    fun defaultRootPath(): String =
+        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).absolutePath
+
+    /** Aktualisiert den Status der Berechtigung „Zugriff auf alle Dateien“ (z. B. nach Rückkehr aus den Settings). */
+    fun refreshPermissionStatus() {
+        _state.update { it.copy(hasAllFilesAccess = Environment.isExternalStorageManager()) }
+    }
+
+    /** Setzt den Root-Ordner (Pfad) und speichert ihn persistent. */
+    fun setRootPath(path: String) {
         viewModelScope.launch {
-            repository.setRootUri(uri.toString())
-            _state.update { it.copy(rootUri = uri.toString(), message = null) }
-            scan()
+            repository.setRootPath(path)
+            _state.update { it.copy(rootPath = path, message = null) }
         }
     }
 
     /** Scannt den Root-Ordner rekursiv und aktualisiert die Chip-Übersicht. */
     fun scan() {
-        val root = state.value.rootUri ?: return
+        val root = state.value.rootPath ?: return
         viewModelScope.launch {
             _state.update { it.copy(scanning = true, message = null) }
             try {
                 // Zielordner der Zuweisungen werden beim Scan ausgespart
-                val skipDirs = state.value.assignments.map { treeUriToDocumentUri(it.targetFolderUri) }.toSet()
+                val skipDirs = state.value.assignments.map { it.targetFolderPath }.toSet()
                 lastScannedFiles = scanner.scan(root, skipDirs)
                 _state.update {
                     it.copy(chips = groupByExtension(lastScannedFiles), scanning = false)
@@ -101,19 +109,19 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Wird aufgerufen, wenn der Nutzer einen Zielordner für die ausgewählten Chips gewählt hat. */
-    fun onTargetFolderPicked(uri: Uri) {
+    /** Weist die ausgewählten Endungs-Chips einem Zielordner (Pfad) zu. */
+    fun assignSelectedToFolder(targetPath: String) {
         val selected = state.value.selectedExtensions
-        if (selected.isEmpty()) return
+        if (selected.isEmpty() || targetPath.isBlank()) return
         viewModelScope.launch {
             val current = repository.getAssignments().toMutableList()
-            val existingIndex = current.indexOfFirst { it.targetFolderUri == uri.toString() }
+            val existingIndex = current.indexOfFirst { it.targetFolderPath == targetPath }
             if (existingIndex >= 0) {
                 // Ordner bereits zugewiesen: Endungen hinzumischen
                 val merged = current[existingIndex].extensions + selected
                 current[existingIndex] = current[existingIndex].copy(extensions = merged)
             } else {
-                current += FolderAssignment(targetFolderUri = uri.toString(), extensions = selected)
+                current += FolderAssignment(targetFolderPath = targetPath, extensions = selected)
             }
             repository.setAssignments(current)
             _state.update { it.copy(assignments = current, selectedExtensions = emptySet()) }
@@ -121,9 +129,9 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Entfernt eine Zuweisung. */
-    fun removeAssignment(targetFolderUri: String) {
+    fun removeAssignment(targetFolderPath: String) {
         viewModelScope.launch {
-            val current = repository.getAssignments().filterNot { it.targetFolderUri == targetFolderUri }
+            val current = repository.getAssignments().filterNot { it.targetFolderPath == targetFolderPath }
             repository.setAssignments(current)
             _state.update { it.copy(assignments = current) }
         }
@@ -134,7 +142,7 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
      * Dateien ohne Zuweisung bleiben liegen.
      */
     fun run() {
-        val root = state.value.rootUri ?: return
+        val root = state.value.rootPath ?: return
         viewModelScope.launch {
             _state.update { it.copy(running = true, message = null, progressDone = 0, progressTotal = 0) }
             try {
@@ -142,10 +150,10 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
                 for (assignment in state.value.assignments) {
                     val relevant = filesForAssignment(lastScannedFiles, assignment)
                     if (relevant.isEmpty()) continue
-                    val existing = targetFolder.listChildNames(assignment.targetFolderUri)
+                    val existing = mover.listTargetNames(assignment.targetFolderPath)
                     val moves = planMoves(relevant, existing)
                     _state.update { it.copy(progressTotal = it.progressTotal + moves.size) }
-                    mover.moveAll(root, assignment.targetFolderUri, moves) { _, _ ->
+                    mover.moveAll(root, assignment.targetFolderPath, moves) { _, _ ->
                         _state.update { it.copy(progressDone = it.progressDone + 1) }
                     }
                     moved += moves.size

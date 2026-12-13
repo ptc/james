@@ -11,9 +11,9 @@ interface FolderScanner {
     /**
      * Scannt den Root-Ordner rekursiv und liefert alle gefundenen Dateien.
      *
-     * @param rootUri SAF-Tree-Uri (content://...) des Root-Ordners.
-     * @param skipDirUris Document-Uris der Ordner, die NICHT betreten werden sollen
-     *                    (z. B. Ordner, die bereits einem Chip als Ziel zugewiesen sind).
+     * @param rootPath absoluter Pfad des Root-Ordners.
+     * @param skipDirPaths Pfade der Ordner, die NICHT betreten werden sollen
+     *                     (z. B. Ordner, die bereits einem Chip als Ziel zugewiesen sind).
      */
-    suspend fun scan(rootUri: String, skipDirUris: Set<String> = emptySet()): List<FileEntry>
+    suspend fun scan(rootPath: String, skipDirPaths: Set<String> = emptySet()): List<FileEntry>
 }

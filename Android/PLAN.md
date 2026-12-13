@@ -26,6 +26,8 @@
 | 8 | UI: Chip → Ordner zuweisen | Multi-Select mehrerer Endungs-Chips, gemeinsame n:1-Zuweisung zu einem Zielordner; Zuweisungen löschbar | Erledigt (commit) |
 | 9 | Run: Dateien verschieben | Planer mit Counter-Suffix `_1`, `_2` (unit-getestet) + SAF-Ausführung (kopieren & Quelle löschen) | Erledigt (commit) |
 | 10 | UI: Fortschritt & Ergebnis | Fortschrittsbalken während des Runs, Abschlussmeldung | Erledigt (commit) |
+| 11 | Direktzugriff statt SAF-Picker | „Zugriff auf alle Dateien" (MANAGE_EXTERNAL_STORAGE) mit Berechtigungs-Button; Root default = Download ohne Picker; SAF-Code entfernt, Scanner/Mover auf java.io.File (mit echten FS-Unit-Tests) | Erledigt (commit) |
+| 12 | App-Icon | Eigenes Icon (lila Verlauf + „J"), alle Dichten, Generator-Skript unter .tools/make_icon.py | Erledigt (commit) |
 
 ## Teststrategie (testgetrieben)
 - Jede Domain-Logik (Scan, Gruppierung, Konflikt-Counter) erhält zuerst Unit-Tests, dann Implementierung (Red → Green).

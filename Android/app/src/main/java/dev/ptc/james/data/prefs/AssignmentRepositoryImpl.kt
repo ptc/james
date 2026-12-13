@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.first
 // DataStore-Instanz der App (Datei "james_settings.preferences_pb" im App-Speicher)
 private val Context.assignmentDataStore: DataStore<Preferences> by preferencesDataStore(name = "james_settings")
 
-private val KEY_ROOT_URI = stringPreferencesKey("root_uri")
+private val KEY_ROOT_PATH = stringPreferencesKey("root_path")
 private val KEY_ASSIGNMENTS = stringPreferencesKey("assignments")
 
 /**
@@ -23,10 +23,10 @@ class AssignmentRepositoryImpl(private val context: Context) : AssignmentReposit
 
     private val store get() = context.assignmentDataStore
 
-    override suspend fun getRootUri(): String? = store.data.first()[KEY_ROOT_URI]
+    override suspend fun getRootPath(): String? = store.data.first()[KEY_ROOT_PATH]
 
-    override suspend fun setRootUri(uri: String) {
-        store.edit { it[KEY_ROOT_URI] = uri }
+    override suspend fun setRootPath(path: String) {
+        store.edit { it[KEY_ROOT_PATH] = path }
     }
 
     override suspend fun getAssignments(): List<FolderAssignment> =

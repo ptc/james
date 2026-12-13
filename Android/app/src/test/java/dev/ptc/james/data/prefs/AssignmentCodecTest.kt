@@ -12,8 +12,8 @@ class AssignmentCodecTest {
     @Test
     fun `Round-Trip mit mehreren Zuweisungen und mehreren Endungen`() {
         val original = listOf(
-            FolderAssignment("content://com.android.externalstorage.documents/tree/primary%3ADownload%2FAudio", setOf("mp3", "flac")),
-            FolderAssignment("content://com.android.externalstorage.documents/tree/primary%3ADownload%2FDocs", setOf("pdf"))
+            FolderAssignment("/storage/emulated/0/Download/Audio", setOf("mp3", "flac")),
+            FolderAssignment("/storage/emulated/0/Download/Docs", setOf("pdf"))
         )
         assertEquals(original, AssignmentCodec.decode(AssignmentCodec.encode(original)))
     }
@@ -30,9 +30,9 @@ class AssignmentCodecTest {
     }
 
     @Test
-    fun `Uri mit Sonderzeichen bleibt erhalten`() {
-        val uri = "content://x/tree/a%3Ab?query=1&x=2"
-        val list = listOf(FolderAssignment(uri, setOf("jpg")))
+    fun `Pfad mit Sonderzeichen bleibt erhalten`() {
+        val path = "/storage/emulated/0/Mein Ordner (privat)/äöü"
+        val list = listOf(FolderAssignment(path, setOf("jpg")))
         assertEquals(list, AssignmentCodec.decode(AssignmentCodec.encode(list)))
     }
 }

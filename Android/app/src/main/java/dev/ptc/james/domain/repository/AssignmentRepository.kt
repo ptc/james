@@ -8,11 +8,11 @@ import dev.ptc.james.domain.model.FolderAssignment
  */
 interface AssignmentRepository {
 
-    /** Liefert die gespeicherte Tree-Uri des Root-Ordners oder null, falls noch keine gesetzt ist. */
-    suspend fun getRootUri(): String?
+    /** Liefert den gespeicherten Pfad des Root-Ordners oder null, falls noch keiner gesetzt ist. */
+    suspend fun getRootPath(): String?
 
-    /** Speichert die Tree-Uri des Root-Ordners. */
-    suspend fun setRootUri(uri: String)
+    /** Speichert den Pfad des Root-Ordners. */
+    suspend fun setRootPath(path: String)
 
     /** Liefert alle gespeicherten Chip→Ordner-Zuweisungen. */
     suspend fun getAssignments(): List<FolderAssignment>
