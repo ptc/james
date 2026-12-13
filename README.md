@@ -15,6 +15,9 @@ Tidying up by hand? Far too much effort. This is where **James** steps in.
 <p align="center">
   <img src="https://img.shields.io/badge/platform-Android-brightgreen" alt="Android" />
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license" />
+  <a href="https://github.com/ptc/james/actions/workflows/release.yml">
+    <img src="https://github.com/ptc/james/actions/workflows/release.yml/badge.svg" alt="Release-Build Status" />
+  </a>
 </p>
 
 ---
