@@ -333,7 +333,15 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
                 _state.update {
                     it.copy(running = false, message = getApplication<Application>().resources.getQuantityString(R.plurals.run_done, moved, moved))
                 }
-                scan() // Übersicht aktualisieren
+                scan() // Chip-Übersicht aktualisieren
+                refreshRootFolders() // Datei-Anzahl pro Ordner aktualisieren
+                // aufgeklappte Ordner neu laden, damit deren Dateiliste stimmt
+                state.value.expandedFolders.forEach { path ->
+                    viewModelScope.launch {
+                        val files = browser.listFiles(path)
+                        _state.update { it.copy(folderFiles = it.folderFiles + (path to files)) }
+                    }
+                }
             } catch (e: Exception) {
                 _state.update {
                     it.copy(running = false, message = getApplication<Application>().getString(R.string.run_failed, e.message ?: e.javaClass.simpleName))

@@ -50,6 +50,7 @@
 | 32 | Bilingual (EN default, DE) + Doku | Alle UI-Texte in String-Ressourcen: values = Englisch (Default), values-de = Deutsch; README mit Story-Einstieg, englischer Guide (GUIDE.md) und Build-Hinweis am Ende | Erledigt (commit) |
 | 33 | Ordner im Dateimanager öffnen | Open-in-new-Icon im Ordner-Header öffnet den Ordner direkt im Ordner: externe Speicherpfade über DocumentsContract-URI („primary:…“), sonst FileProvider-Fallback mit Chooser | Erledigt (commit) |
 | 34 | Darkmode (System/Hell/Dunkel) | ThemeMode im DataStore persistiert; Toggle-Chips in den Einstellungen; JamesTheme mit darkColorScheme, MainActivity koppelt State an Theme | Erledigt (commit) |
+| 35 | Datei-Anzahl nach Run sofort aktualisieren | run() lädt nach dem Verschieben refreshRootFolders() (Badges) und die Dateilisten aller aufgeklappten Ordner neu – kein Neustart mehr nötig | Erledigt (commit) |
 
 ## Teststrategie (testgetrieben)
 - Jede Domain-Logik (Scan, Gruppierung, Konflikt-Counter) erhält zuerst Unit-Tests, dann Implementierung (Red → Green).
