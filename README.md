@@ -68,8 +68,6 @@ folder, not in the app.
 
 ---
 
----
-
 ## Disclaimer
 
 **Use at your own risk.** James moves real files on your device. It asks for confirmation
