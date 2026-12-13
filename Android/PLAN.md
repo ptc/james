@@ -44,6 +44,7 @@
 | 26 | Responsives Layout | Telefon: Chips oben als fixierte Horizontal-Zeile, Ordnerliste scrollt darunter; Tablet (≥600 dp): Chips links, Ordnerliste rechts scrollbar, getrennt durch VerticalDivider | Erledigt (commit) |
 | 27 | Aufklappbare Ordner mit sticky Header | Klick auf Ordnernamen klappt Datei-Liste des Ordners auf/zu (Pfeil-Icon); aufgeklappter Header bleibt beim Scrollen oben sticky bis zum nächsten Ordner; eingeklappte Ordner sind nicht sticky; Dateizeilen mit Icon, Name und Größe | Erledigt (commit) |
 | 28 | Sticky kompakte Chip-Zeile (Telefon) + Header-Hintergrund | Telefon: eine gemeinsame scrollbare Liste, nur die Chip-Zeile ist sticky – am Listenanfang vollständig umbrechend, beim Scrollen kompakt (eine horizontal scrollbare Zeile); sticky Ordner-Header und Chip-Zeile mit eigenem Hintergrund (keine durchscheinenden Dateien); Dateizeilen nicht eingerückt | Erledigt (commit) |
+| 29 | Scan als Header-Symbol + Run-Bestätigung | „Scan starten“ als Refresh-Icon in der TopAppBar neben dem Einstellungs-Zahnrad (großer Button entfällt); vor dem Run erscheint ein Bestätigungsdialog mit Anzahl der betroffenen Dateien | Erledigt (commit) |
 
 ## Teststrategie (testgetrieben)
 - Jede Domain-Logik (Scan, Gruppierung, Konflikt-Counter) erhält zuerst Unit-Tests, dann Implementierung (Red → Green).

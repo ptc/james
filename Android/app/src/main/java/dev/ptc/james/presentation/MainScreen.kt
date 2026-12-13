@@ -160,7 +160,29 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
 
     var showSettings by remember { mutableStateOf(false) }
     var showNewFolderDialog by remember { mutableStateOf(false) }
+    var showRunConfirm by remember { mutableStateOf(false) }
     var newFolderName by remember { mutableStateOf("") }
+
+    // Endungen, die bereits zugewiesen sind (Check-Icon auf den Chips)
+    val assignedExtensions = state.assignments.flatMap { it.extensions }.toSet()
+    // Anzahl der Dateien, die beim Run verschoben würden (für die Bestätigung)
+    val moveCount = state.chips.filter { it.extension in assignedExtensions }.sumOf { it.fileCount }
+    // Ordner -> zugewiesene Suffixe (für die Chip-Zeile unter dem Ordnernamen)
+    val assignedByFolder = state.assignments.associate { it.targetFolderPath to it.extensions }
+    val allTargets = state.rootFolders + state.extraTargetFolders
+
+    // Chip-Callbacks (Auswahl + Drag & Drop) – in beiden Layouts identisch
+    val onChipToggle: (String) -> Unit = { viewModel.toggleChip(it) }
+    val onChipDragStart: (String, Offset) -> Unit = { ext, pos -> drag = ChipDrag(ext, pos) }
+    val onChipDragMove: (Offset) -> Unit = { amount -> drag?.let { d -> drag = d.copy(position = d.position + amount) } }
+    val onChipDragEnd: () -> Unit = {
+        val d = drag
+        if (d != null) {
+            val target = folderBounds.entries.firstOrNull { it.value.contains(d.position) }?.key
+            if (target != null) viewModel.assignChipsToFolder(setOf(d.extension), target)
+        }
+        drag = null
+    }
 
     if (showSettings) {
         SettingsDialog(
@@ -200,6 +222,27 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
             }
         )
     }
+    if (showRunConfirm) {
+        AlertDialog(
+            onDismissRequest = { showRunConfirm = false },
+            title = { Text("Dateien verschieben?") },
+            text = {
+                Text(
+                    "$moveCount ${if (moveCount == 1) "Datei wird" else "Dateien werden"} " +
+                        "in die zugewiesenen Ordner verschoben und erhalten ein Datums-Präfix (yyyy-MM-dd)."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showRunConfirm = false
+                    viewModel.run()
+                }) { Text("Verschieben") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRunConfirm = false }) { Text("Abbrechen") }
+            }
+        )
+    }
     if (state.browsePath != null) {
         val isRootMode = state.browseMode == JamesViewModel.BrowseMode.ROOT
         RootBrowserDialog(
@@ -212,25 +255,6 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
             onConfirm = { viewModel.confirmBrowsedFolder() },
             onDismiss = { viewModel.closeRootBrowser() }
         )
-    }
-
-    // Endungen, die bereits zugewiesen sind (Check-Icon auf den Chips)
-    val assignedExtensions = state.assignments.flatMap { it.extensions }.toSet()
-    // Ordner -> zugewiesene Suffixe (für die Chip-Zeile unter dem Ordnernamen)
-    val assignedByFolder = state.assignments.associate { it.targetFolderPath to it.extensions }
-    val allTargets = state.rootFolders + state.extraTargetFolders
-
-    // Chip-Callbacks (Auswahl + Drag & Drop) – in beiden Layouts identisch
-    val onChipToggle: (String) -> Unit = { viewModel.toggleChip(it) }
-    val onChipDragStart: (String, Offset) -> Unit = { ext, pos -> drag = ChipDrag(ext, pos) }
-    val onChipDragMove: (Offset) -> Unit = { amount -> drag?.let { d -> drag = d.copy(position = d.position + amount) } }
-    val onChipDragEnd: () -> Unit = {
-        val d = drag
-        if (d != null) {
-            val target = folderBounds.entries.firstOrNull { it.value.contains(d.position) }?.key
-            if (target != null) viewModel.assignChipsToFolder(setOf(d.extension), target)
-        }
-        drag = null
     }
 
     Scaffold(
@@ -274,7 +298,7 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                     Text("${state.progressDone} / ${state.progressTotal}", style = MaterialTheme.typography.bodySmall)
                 }
                 Button(
-                    onClick = { viewModel.run() },
+                    onClick = { showRunConfirm = true },
                     enabled = state.rootPath != null && state.assignments.isNotEmpty() && !state.running && state.hasAllFilesAccess,
                     modifier = Modifier.fillMaxWidth()
                 ) {
