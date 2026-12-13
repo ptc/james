@@ -179,7 +179,9 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
     Scaffold(
         topBar = { TopAppBar(title = { Text("James") }) }
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize()) {
+        // WICHTIG: innerPadding des Scaffold auf die Content-Wurzel anwenden,
+        // sonst liegen die obersten Inhalte unter der TopAppBar
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             Column(modifier = Modifier.fillMaxSize()) {
                 // --- Oben über die ganze Breite: Root-Ordner (Anzeige + Browser) ---
                 Row(
