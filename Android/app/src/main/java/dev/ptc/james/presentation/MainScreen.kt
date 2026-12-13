@@ -131,14 +131,17 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
         )
     }
 
-    // Ordner-Browser: Root-Ordner auswählen (ersetzt das Textfeld)
+    // Ordner-Browser: Root-Ordner ODER Zielordner auswählen (ersetzt Textfelder)
     if (state.browsePath != null) {
+        val isRootMode = state.browseMode == JamesViewModel.BrowseMode.ROOT
         RootBrowserDialog(
+            title = if (isRootMode) "Root-Ordner wählen" else "Zielordner wählen",
+            confirmLabel = if (isRootMode) "Diesen Ordner als Root verwenden" else "Diesen Ordner als Ziel verwenden",
             currentPath = state.browsePath!!,
             folders = state.rootFolders,
             onEnter = { viewModel.browseTo(it) },
             onUp = { viewModel.browseUp() },
-            onConfirm = { viewModel.confirmBrowsedRoot() },
+            onConfirm = { viewModel.confirmBrowsedFolder() },
             onDismiss = { viewModel.closeRootBrowser() }
         )
     }
@@ -224,28 +227,42 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                     }
                 }
 
-                // --- Unterordner des Root als Drop-Ziele ---
+                // --- Drop-Ziele: Unterordner des Root + frei gewählte Ordner ---
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "Ordner in ${state.rootPath?.let { File(it).name } ?: "…"}:",
+                        text = "Zielordner (Chips hierher ziehen):",
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.weight(1f)
                     )
+                    OutlinedButton(onClick = { viewModel.openTargetBrowser() }) {
+                        Text("Anderer Ordner…")
+                    }
+                    Spacer(modifier = Modifier.width(4.dp))
                     OutlinedButton(onClick = { showNewFolderDialog = true }) {
                         Icon(Icons.Default.CreateNewFolder, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Neu")
                     }
                 }
-                if (state.rootFolders.isEmpty()) {
+                val allTargets = state.rootFolders + state.extraTargetFolders
+                if (allTargets.isEmpty()) {
                     Text(
-                        "(keine Unterordner – oben „Neu“ drücken)",
+                        "(noch keine Ordner – „Neu“ legt einen im Root an, „Anderer Ordner…“ wählt einen beliebigen)",
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
                 state.rootFolders.forEach { folderPath ->
                     FolderDropTarget(
                         folderPath = folderPath,
+                        isExtra = false,
+                        highlighted = drag != null && folderBounds[folderPath]?.contains(drag!!.position) == true,
+                        onBounds = { folderBounds[folderPath] = it }
+                    )
+                }
+                state.extraTargetFolders.forEach { folderPath ->
+                    FolderDropTarget(
+                        folderPath = folderPath,
+                        isExtra = true,
                         highlighted = drag != null && folderBounds[folderPath]?.contains(drag!!.position) == true,
                         onBounds = { folderBounds[folderPath] = it }
                     )
@@ -344,7 +361,7 @@ private fun DraggableChip(
 
 /** Ordner-Zeile als Drop-Ziel für Chips (Highlight beim Darüberziehen). */
 @Composable
-private fun FolderDropTarget(folderPath: String, highlighted: Boolean, onBounds: (Rect) -> Unit) {
+private fun FolderDropTarget(folderPath: String, isExtra: Boolean, highlighted: Boolean, onBounds: (Rect) -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -369,6 +386,8 @@ private fun FolderDropTarget(folderPath: String, highlighted: Boolean, onBounds:
 /** In-App-Ordnerbrowser zum Auswählen des Root-Ordners. */
 @Composable
 private fun RootBrowserDialog(
+    title: String,
+    confirmLabel: String,
     currentPath: String,
     folders: List<String>,
     onEnter: (String) -> Unit,
@@ -378,7 +397,7 @@ private fun RootBrowserDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Root-Ordner wählen") },
+        title = { Text(title) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(currentPath, style = MaterialTheme.typography.bodySmall)
@@ -409,7 +428,7 @@ private fun RootBrowserDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text("Diesen Ordner verwenden") }
+            TextButton(onClick = onConfirm) { Text(confirmLabel) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Abbrechen") }

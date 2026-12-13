@@ -31,7 +31,8 @@
 | 13 | Bunte Chips | Farbe pro Endung (deterministisch aus Hash, Material-Palette) | Erledigt (commit) |
 | 14 | Ordner-Auswahl ohne Textfeld | In-App-Ordnerbrowser (Liste, Navigation, „Diesen Ordner verwenden") statt Textfeld | Erledigt (commit) |
 | 15 | Drag & Drop Chips → Ordner | Chips per Drag auf Unterordner-Zeilen ziehen (eigene Pointer-Gesten, Ghost + Highlight + Hit-Test) | Erledigt (commit) |
-| 16 | Unterordner-Liste + neuer Ordner | Unterordner des Root als Drop-Ziele; „Neu"-Button legt Ordner im Root an | Erledigt (commit) |
+| 16 | Unterordner-Liste + neuer Ordner | Unterordner des Root als Drop-Ziele (werden beim App-Start geladen); „Neu"-Button legt Ordner im Root an | Erledigt (commit) |
+| 17 | Zielordner frei wählbar | „Anderer Ordner…" öffnet Browser eine Ebene über dem Root – Ordner auf Download-Ebene oder ganz woanders als Drop-Ziel | Erledigt (commit) |
 
 ## Teststrategie (testgetrieben)
 - Jede Domain-Logik (Scan, Gruppierung, Konflikt-Counter) erhält zuerst Unit-Tests, dann Implementierung (Red → Green).

@@ -33,6 +33,9 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
     private val browser = FileSystemBrowser()
     private val repository = AssignmentRepositoryImpl(application)
 
+    /** Modus des Ordner-Browsers. */
+    enum class BrowseMode { ROOT, TARGET }
+
     /** Aktueller UI-State. */
     data class UiState(
         val rootPath: String? = null,
@@ -42,8 +45,11 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
         val assignments: List<FolderAssignment> = emptyList(),
         /** Unterordner des Root-Ordners (Drop-Ziele für die Chips). */
         val rootFolders: List<String> = emptyList(),
-        /** Aktueller Pfad im Ordner-Browser (zum Auswählen des Root-Ordners). */
+        /** Zusätzlich ausgewählte Zielordner außerhalb des Root (Drop-Ziele). */
+        val extraTargetFolders: List<String> = emptyList(),
+        /** Aktueller Pfad im Ordner-Browser; null = Browser geschlossen. */
         val browsePath: String? = null,
+        val browseMode: BrowseMode = BrowseMode.ROOT,
         val scanning: Boolean = false,
         val running: Boolean = false,
         val progressDone: Int = 0,
@@ -59,13 +65,15 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         viewModelScope.launch {
+            val root = repository.getRootPath() ?: defaultRootPath()
             _state.update {
                 it.copy(
-                    rootPath = repository.getRootPath() ?: defaultRootPath(),
+                    rootPath = root,
                     assignments = repository.getAssignments(),
                     hasAllFilesAccess = Environment.isExternalStorageManager()
                 )
             }
+            refreshRootFolders()
         }
     }
 
@@ -98,12 +106,30 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
 
     // --- Ordner-Browser (Root-Auswahl ohne Textfeld) ---
 
-    /** Öffnet den Browser im internen Speicher. */
+    /** Öffnet den Browser im aktuellen Root-Ordner (Modus: Root wählen). */
     fun openRootBrowser() {
         val start = state.value.rootPath ?: defaultRootPath()
         viewModelScope.launch {
             val dirs = browser.listDirs(start)
-            _state.update { it.copy(browsePath = start, rootFolders = dirs.map { it.absolutePath }) }
+            _state.update {
+                it.copy(browsePath = start, browseMode = BrowseMode.ROOT, rootFolders = dirs.map { f -> f.absolutePath })
+            }
+        }
+    }
+
+    /**
+     * Öffnet den Browser eine Ebene ÜBER dem Root (Modus: Zielordner wählen) –
+     * so lassen sich auch Ordner auf gleicher Ebene wie Download oder ganz woanders
+     * als Drop-Ziel/Zielordner auswählen.
+     */
+    fun openTargetBrowser() {
+        val root = state.value.rootPath ?: defaultRootPath()
+        val start = java.io.File(root).parentFile?.absolutePath ?: root
+        viewModelScope.launch {
+            val dirs = browser.listDirs(start)
+            _state.update {
+                it.copy(browsePath = start, browseMode = BrowseMode.TARGET, rootFolders = dirs.map { f -> f.absolutePath })
+            }
         }
     }
 
@@ -122,10 +148,19 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
         browseTo(parent)
     }
 
-    /** Übernimmt den aktuell gebrowsten Ordner als Root. */
-    fun confirmBrowsedRoot() {
+    /** Übernimmt den aktuell gebrowsten Ordner: als Root (Modus ROOT) oder als zusätzliches Drop-Ziel (Modus TARGET). */
+    fun confirmBrowsedFolder() {
         val path = state.value.browsePath ?: return
-        setRootPath(path)
+        if (state.value.browseMode == BrowseMode.ROOT) {
+            setRootPath(path)
+        } else {
+            _state.update {
+                it.copy(
+                    extraTargetFolders = (it.extraTargetFolders + path).distinct(),
+                    browsePath = null
+                )
+            }
+        }
     }
 
     /** Schließt den Browser. */
