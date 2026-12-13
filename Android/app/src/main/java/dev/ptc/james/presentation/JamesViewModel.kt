@@ -76,6 +76,7 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
             refreshRootFolders()
+            scan() // beim Start automatisch scannen
         }
     }
 
@@ -88,12 +89,13 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { it.copy(hasAllFilesAccess = Environment.isExternalStorageManager()) }
     }
 
-    /** Setzt den Root-Ordner (Pfad), speichert ihn persistent und lädt die Unterordner. */
+    /** Setzt den Root-Ordner (Pfad), speichert ihn persistent, lädt die Unterordner und startet automatisch einen Scan. */
     fun setRootPath(path: String) {
         viewModelScope.launch {
             repository.setRootPath(path)
             _state.update { it.copy(rootPath = path, message = null) }
             refreshRootFolders()
+            scan()
         }
     }
 
