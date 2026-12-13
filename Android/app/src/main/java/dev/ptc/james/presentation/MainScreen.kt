@@ -222,13 +222,16 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                             text = "Damit James Dateien verschieben darf, wird „Zugriff auf alle Dateien“ benötigt.",
                             style = MaterialTheme.typography.bodyMedium
                         )
-                        Button(onClick = {
-                            val intent = Intent(
-                                Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                                Uri.parse("package:${context.packageName}")
-                            )
-                            context.startActivity(intent)
-                        }) {
+                        Button(
+                            onClick = {
+                                val intent = Intent(
+                                    Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                                    Uri.parse("package:${context.packageName}")
+                                )
+                                context.startActivity(intent)
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
                             Text("Berechtigung erteilen")
                         }
                     }
@@ -236,7 +239,8 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                     // Scan
                     Button(
                         onClick = { viewModel.scan() },
-                        enabled = state.rootPath != null && !state.scanning && state.hasAllFilesAccess
+                        enabled = state.rootPath != null && !state.scanning && state.hasAllFilesAccess,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(if (state.scanning) "Scanne…" else "Scan starten")
                     }
@@ -285,7 +289,8 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                     // Run
                     Button(
                         onClick = { viewModel.run() },
-                        enabled = state.rootPath != null && state.assignments.isNotEmpty() && !state.running && state.hasAllFilesAccess
+                        enabled = state.rootPath != null && state.assignments.isNotEmpty() && !state.running && state.hasAllFilesAccess,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(if (state.running) "Läuft…" else "Run: Dateien verschieben")
                     }
@@ -313,11 +318,17 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text("Zielordner", style = MaterialTheme.typography.titleMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { viewModel.openTargetBrowser() }) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { viewModel.openTargetBrowser() },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
                             Text("Anderer Ordner…")
                         }
-                        OutlinedButton(onClick = { showNewFolderDialog = true }) {
+                        OutlinedButton(
+                            onClick = { showNewFolderDialog = true },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
                             Icon(Icons.Default.CreateNewFolder, contentDescription = null)
                             Spacer(modifier = Modifier.width(4.dp))
                             Text("Neu")
@@ -425,10 +436,13 @@ private fun FolderDropTarget(folderPath: String, highlighted: Boolean, onBounds:
         ) {
             Icon(Icons.Default.Folder, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(File(folderPath).name, style = MaterialTheme.typography.bodyLarge)
-                Text(folderPath, style = MaterialTheme.typography.bodySmall)
-            }
+            Text(
+                text = File(folderPath).name,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }
@@ -496,9 +510,16 @@ private fun AssignmentCard(assignment: FolderAssignment, onRemove: () -> Unit) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = assignment.extensions.joinToString(", ") { it.ifEmpty { "(ohne Endung)" } },
-                    style = MaterialTheme.typography.bodyLarge
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
-                Text(assignment.targetFolderPath, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    assignment.targetFolderPath,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
             }
             Spacer(modifier = Modifier.width(8.dp))
             IconButton(onClick = onRemove) {
