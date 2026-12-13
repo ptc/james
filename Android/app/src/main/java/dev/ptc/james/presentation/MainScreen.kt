@@ -1,5 +1,6 @@
 package dev.ptc.james.presentation
 
+import androidx.compose.animation.animateContentSize
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -394,12 +395,11 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                                             .fillMaxWidth()
                                             // Hintergrund, damit Listeneinträge nicht durchscheinen
                                             .background(MaterialTheme.colorScheme.surface)
-                                            .padding(vertical = 8.dp),
+                                            .padding(vertical = 8.dp)
+                                            // weiches Ein-/Ausklappen statt abruptem Wechsel
+                                            .animateContentSize(),
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        if (!chipsCompact) {
-                                            Text("Endungen – per Langdruck auf einen Ordner ziehen:", style = MaterialTheme.typography.titleMedium)
-                                        }
                                         ChipsContent(
                                             state = state,
                                             assignedExtensions = assignedExtensions,
