@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.Arrangement
@@ -219,6 +220,19 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
     val assignedByFolder = state.assignments.associate { it.targetFolderPath to it.extensions }
     val allTargets = state.rootFolders + state.extraTargetFolders
 
+    // Chip-Callbacks (Auswahl + Drag & Drop) – in beiden Layouts identisch
+    val onChipToggle: (String) -> Unit = { viewModel.toggleChip(it) }
+    val onChipDragStart: (String, Offset) -> Unit = { ext, pos -> drag = ChipDrag(ext, pos) }
+    val onChipDragMove: (Offset) -> Unit = { amount -> drag?.let { d -> drag = d.copy(position = d.position + amount) } }
+    val onChipDragEnd: () -> Unit = {
+        val d = drag
+        if (d != null) {
+            val target = folderBounds.entries.firstOrNull { it.value.contains(d.position) }?.key
+            if (target != null) viewModel.assignChipsToFolder(setOf(d.extension), target)
+        }
+        drag = null
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -307,17 +321,10 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                                     state = state,
                                     assignedExtensions = assignedExtensions,
                                     horizontal = false,
-                                    onToggle = { viewModel.toggleChip(it) },
-                                    onDragStart = { ext, pos -> drag = ChipDrag(ext, pos) },
-                                    onDragMove = { amount -> drag?.let { d -> drag = d.copy(position = d.position + amount) } },
-                                    onDragEnd = {
-                                        val d = drag
-                                        if (d != null) {
-                                            val target = folderBounds.entries.firstOrNull { it.value.contains(d.position) }?.key
-                                            if (target != null) viewModel.assignChipsToFolder(setOf(d.extension), target)
-                                        }
-                                        drag = null
-                                    }
+                                    onToggle = onChipToggle,
+                                    onDragStart = onChipDragStart,
+                                    onDragMove = onChipDragMove,
+                                    onDragEnd = onChipDragEnd
                                 )
                             }
                             VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -339,47 +346,68 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                             )
                         }
                     } else {
-                        // --- Telefon: Chips als fixierte einzeilige Zeile, Ordnerliste scrollt darunter ---
-                        if (state.chips.isNotEmpty()) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text("Endungen – per Langdruck auf einen Ordner unten ziehen:", style = MaterialTheme.typography.titleMedium)
-                                ChipsContent(
-                                    state = state,
-                                    assignedExtensions = assignedExtensions,
-                                    horizontal = true,
-                                    onToggle = { viewModel.toggleChip(it) },
-                                    onDragStart = { ext, pos -> drag = ChipDrag(ext, pos) },
-                                    onDragMove = { amount -> drag?.let { d -> drag = d.copy(position = d.position + amount) } },
-                                    onDragEnd = {
-                                        val d = drag
-                                        if (d != null) {
-                                            val target = folderBounds.entries.firstOrNull { it.value.contains(d.position) }?.key
-                                            if (target != null) viewModel.assignChipsToFolder(setOf(d.extension), target)
+                        // --- Telefon: eine scrollbare Liste; nur die Chip-Zeile ist sticky ---
+                        // Am Listenanfang (nach dem Laden) Chips vollständig umbrechend,
+                        // beim Scrollen kompakt (eine Zeile) und oben haftend.
+                        val chipsCompact = listScrollState.firstVisibleItemIndex > 0 ||
+                            listScrollState.firstVisibleItemScrollOffset > 16
+                        LazyColumn(
+                            state = listScrollState,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                                .onGloballyPositioned { listBounds = it.boundsInWindow() }
+                        ) {
+                            if (state.chips.isNotEmpty()) {
+                                stickyHeader(key = "chips") {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            // Hintergrund, damit Listeneinträge nicht durchscheinen
+                                            .background(MaterialTheme.colorScheme.surface)
+                                            .padding(vertical = 8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        if (!chipsCompact) {
+                                            Text("Endungen – per Langdruck auf einen Ordner ziehen:", style = MaterialTheme.typography.titleMedium)
                                         }
-                                        drag = null
+                                        ChipsContent(
+                                            state = state,
+                                            assignedExtensions = assignedExtensions,
+                                            horizontal = chipsCompact,
+                                            onToggle = onChipToggle,
+                                            onDragStart = onChipDragStart,
+                                            onDragMove = onChipDragMove,
+                                            onDragEnd = onChipDragEnd
+                                        )
                                     }
+                                }
+                            }
+                            item(key = "folders-head") {
+                                FoldersHeadContent(
+                                    allTargets = allTargets,
+                                    onOpenTargetBrowser = { viewModel.openTargetBrowser() },
+                                    onNewFolder = { showNewFolderDialog = true }
                                 )
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            }
+                            foldersItems(
+                                state = state,
+                                allTargets = allTargets,
+                                assignedByFolder = assignedByFolder,
+                                drag = drag,
+                                folderBounds = folderBounds,
+                                onBounds = { path, rect -> folderBounds[path] = rect },
+                                onToggleFolder = { viewModel.toggleFolderExpanded(it) },
+                                onRemoveExtension = { path, ext -> viewModel.removeExtensionFromAssignment(path, ext) }
+                            )
+                            if (state.message != null) {
+                                item(key = "message") {
+                                    Text(state.message!!, style = MaterialTheme.typography.bodyMedium)
+                                }
                             }
                         }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        FoldersContent(
-                            modifier = Modifier.weight(1f).fillMaxWidth().padding(16.dp),
-                            state = state,
-                            allTargets = allTargets,
-                            assignedByFolder = assignedByFolder,
-                            drag = drag,
-                            folderBounds = folderBounds,
-                            listScrollState = listScrollState,
-                            onBounds = { path, rect -> folderBounds[path] = rect },
-                            onListBounds = { listBounds = it },
-                            onToggleFolder = { viewModel.toggleFolderExpanded(it) },
-                            onOpenTargetBrowser = { viewModel.openTargetBrowser() },
-                            onNewFolder = { showNewFolderDialog = true },
-                            onRemoveExtension = { path, ext -> viewModel.removeExtensionFromAssignment(path, ext) }
-                        )
                     }
                 }
             }
@@ -459,6 +487,31 @@ private fun FoldersContent(
     onRemoveExtension: (String, String) -> Unit
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        FoldersHeadContent(allTargets, onOpenTargetBrowser, onNewFolder)
+        // --- Ordnerliste: aufgeklappte Ordner mit sticky Header, sonst einfache Zeile ---
+        LazyColumn(
+            state = listScrollState,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .onGloballyPositioned { onListBounds(it.boundsInWindow()) },
+            verticalArrangement = Arrangement.spacedBy(0.dp)
+        ) {
+            foldersItems(state, allTargets, assignedByFolder, drag, folderBounds, onBounds, onToggleFolder, onRemoveExtension)
+        }
+        if (state.message != null) {
+            Text(state.message!!, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+/** Kopfbereich der Ordnerliste: Titel + Aktions-Buttons (Tablet und Telefon gemeinsam). */
+@Composable
+private fun FoldersHeadContent(
+    allTargets: List<String>,
+    onOpenTargetBrowser: () -> Unit,
+    onNewFolder: () -> Unit
+) {
     Text("Zielordner", style = MaterialTheme.typography.titleMedium)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = onOpenTargetBrowser, modifier = Modifier.weight(1f)) {
@@ -476,60 +529,63 @@ private fun FoldersContent(
             style = MaterialTheme.typography.bodySmall
         )
     }
-    // --- Ordnerliste: aufgeklappte Ordner mit sticky Header, sonst einfache Zeile ---
-    LazyColumn(
-        state = listScrollState,
-        modifier = Modifier
-            .weight(1f)
-            .fillMaxWidth()
-            .onGloballyPositioned { onListBounds(it.boundsInWindow()) },
-        verticalArrangement = Arrangement.spacedBy(0.dp)
-    ) {
-        allTargets.forEachIndexed { index, folderPath ->
-            val expanded = folderPath in state.expandedFolders
-            if (expanded) {
-                // sticky: bleibt oben haften, bis der nächste Ordner erreicht ist
-                stickyHeader(key = "header-$folderPath") {
-                    FolderHeader(
-                        folderPath = folderPath,
-                        fileCount = state.folderFileCounts[folderPath],
-                        assignedExtensions = assignedByFolder[folderPath].orEmpty(),
-                        expanded = true,
-                        highlighted = drag != null && folderBounds[folderPath]?.contains(drag.position) == true,
-                        onBounds = { onBounds(folderPath, it) },
-                        onToggle = { onToggleFolder(folderPath) },
-                        onRemoveExtension = { ext -> onRemoveExtension(folderPath, ext) }
-                    )
+}
+
+/**
+ * Listeneinträge der Ordnerliste: aufgeklappte Ordner mit sticky Header und Dateizeilen,
+ * eingeklappte als einfache Zeile. Wird vom Tablet (eigene Spalte) und vom Telefon
+ * (eine gemeinsame Liste unter den Chips) verwendet.
+ */
+private fun LazyListScope.foldersItems(
+    state: JamesViewModel.UiState,
+    allTargets: List<String>,
+    assignedByFolder: Map<String, Set<String>>,
+    drag: ChipDrag?,
+    folderBounds: Map<String, Rect>,
+    onBounds: (String, Rect) -> Unit,
+    onToggleFolder: (String) -> Unit,
+    onRemoveExtension: (String, String) -> Unit
+) {
+    allTargets.forEachIndexed { index, folderPath ->
+        val expanded = folderPath in state.expandedFolders
+        if (expanded) {
+            // sticky: bleibt oben haften, bis der nächste Ordner erreicht ist
+            stickyHeader(key = "header-$folderPath") {
+                FolderHeader(
+                    folderPath = folderPath,
+                    fileCount = state.folderFileCounts[folderPath],
+                    assignedExtensions = assignedByFolder[folderPath].orEmpty(),
+                    expanded = true,
+                    highlighted = drag != null && folderBounds[folderPath]?.contains(drag.position) == true,
+                    onBounds = { onBounds(folderPath, it) },
+                    onToggle = { onToggleFolder(folderPath) },
+                    onRemoveExtension = { ext -> onRemoveExtension(folderPath, ext) }
+                )
+            }
+            items(
+                items = state.folderFiles[folderPath].orEmpty(),
+                key = { "file-$folderPath-${it.name}" }
+            ) { file ->
+                FileRow(file = file)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            }
+        } else {
+            item(key = "header-$folderPath") {
+                if (index > 0) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
-                items(
-                    items = state.folderFiles[folderPath].orEmpty(),
-                    key = { "file-$folderPath-${it.name}" }
-                ) { file ->
-                    FileRow(file = file)
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                }
-            } else {
-                item(key = "header-$folderPath") {
-                    if (index > 0) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    }
-                    FolderHeader(
-                        folderPath = folderPath,
-                        fileCount = state.folderFileCounts[folderPath],
-                        assignedExtensions = assignedByFolder[folderPath].orEmpty(),
-                        expanded = false,
-                        highlighted = drag != null && folderBounds[folderPath]?.contains(drag.position) == true,
-                        onBounds = { onBounds(folderPath, it) },
-                        onToggle = { onToggleFolder(folderPath) },
-                        onRemoveExtension = { ext -> onRemoveExtension(folderPath, ext) }
-                    )
-                }
+                FolderHeader(
+                    folderPath = folderPath,
+                    fileCount = state.folderFileCounts[folderPath],
+                    assignedExtensions = assignedByFolder[folderPath].orEmpty(),
+                    expanded = false,
+                    highlighted = drag != null && folderBounds[folderPath]?.contains(drag.position) == true,
+                    onBounds = { onBounds(folderPath, it) },
+                    onToggle = { onToggleFolder(folderPath) },
+                    onRemoveExtension = { ext -> onRemoveExtension(folderPath, ext) }
+                )
             }
         }
-    }
-    if (state.message != null) {
-        Text(state.message!!, style = MaterialTheme.typography.bodyMedium)
-    }
     }
 }
 
@@ -597,7 +653,8 @@ private fun FolderHeader(
         modifier = Modifier
             .fillMaxWidth()
             .onGloballyPositioned { onBounds(it.boundsInWindow()) }
-            .background(if (highlighted) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+            // eigener Hintergrund, damit beim Scrollen keine Dateizeilen durchscheinen
+            .background(if (highlighted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
             .clickable(onClick = onToggle)
             .padding(vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -659,7 +716,7 @@ private fun FileRow(file: FolderFileInfo) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 40.dp, end = 8.dp, top = 6.dp, bottom = 6.dp)
+            .padding(vertical = 6.dp)
     ) {
         Icon(
             Icons.Default.InsertDriveFile,
