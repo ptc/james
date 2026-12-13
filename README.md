@@ -60,9 +60,12 @@ The app is a native Android project (Kotlin + Jetpack Compose) in the `Android/`
 
 ```bash
 cd Android
-./gradlew :app:assembleDebug        # build the APK
+./gradlew :app:assembleDebug        # debug APK
+./gradlew :app:assembleRelease      # release (prod) APK, unsigned
 ./gradlew :app:testDebugUnitTest    # run the unit tests
 ```
 
 Requirements: JDK 17 and the Android SDK (path configured in `Android/local.properties`).
-The debug APK is written to `Android/app/build/outputs/apk/debug/app-debug.apk`.
+APKs are written to `Android/app/build/outputs/apk/debug/app-debug.apk` and
+`Android/app/build/outputs/apk/release/app-release-unsigned.apk` (unsigned, since no
+signing key is configured — add a `signingConfig` for distribution).
