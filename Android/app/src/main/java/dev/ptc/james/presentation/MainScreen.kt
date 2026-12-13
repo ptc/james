@@ -25,8 +25,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CreateNewFolder
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.PlayArrow
@@ -323,7 +323,7 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                         assignedExtensions = assignedByFolder[folderPath].orEmpty(),
                         highlighted = drag != null && folderBounds[folderPath]?.contains(drag!!.position) == true,
                         onBounds = { folderBounds[folderPath] = it },
-                        onRemoveAssignment = { viewModel.removeAssignment(folderPath) }
+                        onRemoveExtension = { ext -> viewModel.removeExtensionFromAssignment(folderPath, ext) }
                     )
                 }
 
@@ -407,7 +407,7 @@ private fun FolderDropTarget(
     assignedExtensions: Set<String>,
     highlighted: Boolean,
     onBounds: (Rect) -> Unit,
-    onRemoveAssignment: () -> Unit
+    onRemoveExtension: (String) -> Unit
 ) {
     Card(
         modifier = Modifier
@@ -446,11 +446,6 @@ private fun FolderDropTarget(
                     }
                     Spacer(modifier = Modifier.width(4.dp))
                 }
-                if (assignedExtensions.isNotEmpty()) {
-                    IconButton(onClick = onRemoveAssignment) {
-                        Icon(Icons.Default.Delete, contentDescription = "Zuweisung entfernen")
-                    }
-                }
             }
             if (assignedExtensions.isNotEmpty()) {
                 FlowRow(
@@ -458,7 +453,7 @@ private fun FolderDropTarget(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     assignedExtensions.sorted().forEach { ext ->
-                        SmallAssignedChip(extension = ext)
+                        SmallAssignedChip(extension = ext, onRemove = { onRemoveExtension(ext) })
                     }
                 }
             }
@@ -466,9 +461,9 @@ private fun FolderDropTarget(
     }
 }
 
-/** Kompakter Suffix-Chip unter dem Ordnernamen (kleine Schrift, kompakt). */
+/** Kompakter Suffix-Chip unter dem Ordnernamen; × entfernt die Endung aus dem Ordner. */
 @Composable
-private fun SmallAssignedChip(extension: String) {
+private fun SmallAssignedChip(extension: String, onRemove: () -> Unit) {
     val color = colorForExtension(extension)
     Surface(
         shape = RoundedCornerShape(8.dp),
@@ -476,7 +471,7 @@ private fun SmallAssignedChip(extension: String) {
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+            modifier = Modifier.padding(start = 8.dp, end = 4.dp, top = 3.dp, bottom = 3.dp)
         ) {
             Icon(
                 Icons.Default.CheckCircle,
@@ -490,6 +485,14 @@ private fun SmallAssignedChip(extension: String) {
                 style = MaterialTheme.typography.labelSmall,
                 color = color.copy(alpha = 0.95f)
             )
+            IconButton(onClick = onRemove, modifier = Modifier.size(18.dp)) {
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = "Endung aus Ordner entfernen",
+                    tint = color.copy(alpha = 0.8f),
+                    modifier = Modifier.size(12.dp)
+                )
+            }
         }
     }
 }

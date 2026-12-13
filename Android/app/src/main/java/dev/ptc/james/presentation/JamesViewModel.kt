@@ -249,6 +249,20 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Entfernt eine einzelne Endung aus einer Zuweisung (wenn danach keine übrig bleibt, wird die Zuweisung gelöscht). */
+    fun removeExtensionFromAssignment(targetFolderPath: String, extension: String) {
+        viewModelScope.launch {
+            val current = repository.getAssignments().mapNotNull { a ->
+                if (a.targetFolderPath == targetFolderPath) {
+                    val remaining = a.extensions - extension
+                    if (remaining.isEmpty()) null else a.copy(extensions = remaining)
+                } else a
+            }
+            repository.setAssignments(current)
+            _state.update { it.copy(assignments = current) }
+        }
+    }
+
     /** Entfernt eine Zuweisung. */
     fun removeAssignment(targetFolderPath: String) {
         viewModelScope.launch {
