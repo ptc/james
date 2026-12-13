@@ -94,6 +94,4 @@ APKs are written to `Android/app/build/outputs/apk/debug/app-debug.apk` and
 (`KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) in CI — without a
 keystore the build stays unsigned and cannot be installed.
 
----
-
 *James — a diligent butler for your folders. Everything in its place, sir.*
