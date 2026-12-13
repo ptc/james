@@ -38,6 +38,7 @@
 | 20 | Scroll-Fix + M3-Polish | Chip-Drag erst nach Long-Press (vertical scroll in Chip-Liste wieder möglich), Scan als FilledTonalButton, Ordnerliste mit surfaceContainer-Hintergrund abgesetzt | Erledigt (commit) |
 | 21 | Datums-Präfix beim Verschieben | Zieldateien erhalten „yyyy-MM-dd_“ vom Erstellungsdatum (NIO creationTime, Fallback lastModified); Konflikt-Counter Dahinter: „2024-05-01_foto_1.jpg“ | Erledigt (commit) |
 | 22 | Zuweisungs-Darstellung | Jede Zuweisung als Karte: Ordnername + Pfad, darunter die Suffixe als bunte Chips (Farbe wie Endungs-Chip) mit Check-Icon | Erledigt (commit) |
+| 23 | Einkommunen-Layout | Oben Endungs-Chips volle Breite, darunter Ordnerliste volle Breite mit zugewiesenen Suffix-Chips in der Zeile unter dem Ordnernamen; Auto-Scroll am Bildschirmrand beim Drag | Erledigt (commit) |
 
 ## Teststrategie (testgetrieben)
 - Jede Domain-Logik (Scan, Gruppierung, Konflikt-Counter) erhält zuerst Unit-Tests, dann Implementierung (Red → Green).

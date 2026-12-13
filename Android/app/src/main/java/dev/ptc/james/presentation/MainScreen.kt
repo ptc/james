@@ -14,17 +14,12 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -38,13 +33,14 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -90,14 +86,14 @@ import kotlin.math.roundToInt
 /** Aktiver Drag-Vorgang: gezogener Chip + aktuelle Finger-Position (global). */
 private data class ChipDrag(val extension: String, val position: Offset)
 
-/** Bereich (dp) am Rand der Ordnerliste, in dem auto-gescrollt wird. */
+/** Rand (dp) oben/unten am Bildschirm, in dem beim Drag auto-gescrollt wird. */
 private const val AUTOSCROLL_EDGE_DP = 56f
 
 /**
- * Hauptbildschirm – modern reduziert:
- * oben TopAppBar mit Settings (Root-Wahl, Berechtigung), darunter 50/50:
- * links Scan + bunte Chips + Zuweisungen, rechts Ordnerliste (Auto-Scroll),
- * unten feste Run-Bar (immer sichtbar, mit Fortschritt).
+ * Hauptbildschirm – Layout laut Idee:
+ * oben die Endungs-Chips über die volle Breite, darunter die Ordnerliste über die
+ * volle Breite; unter jedem Ordnernamen die ihm zugewiesenen Suffix-Chips.
+ * Run als feste Bottom-Bar, Settings (Root-Wahl, Berechtigung) in der TopAppBar.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -107,19 +103,19 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
 
     var drag by remember { mutableStateOf<ChipDrag?>(null) }
     val folderBounds = remember { mutableStateMapOf<String, Rect>() }
-    var folderListBounds by remember { mutableStateOf<Rect?>(null) }
-    val folderListState = rememberLazyListState()
+    var contentBounds by remember { mutableStateOf<Rect?>(null) }
+    val scrollState = rememberScrollState()
 
-    // Auto-Scroll der Ordnerliste am oberen/unteren Rand während des Drags
+    // Auto-Scroll am oberen/unteren Bildschirmrand während des Drags
     LaunchedEffect(drag) {
         while (drag != null) {
             val d = drag!!
-            val bounds = folderListBounds
+            val bounds = contentBounds
             if (bounds != null) {
                 val edge = AUTOSCROLL_EDGE_DP * context.resources.displayMetrics.density
                 when {
-                    d.position.y < bounds.top + edge -> folderListState.scrollBy(-160f)
-                    d.position.y > bounds.bottom - edge -> folderListState.scrollBy(160f)
+                    d.position.y < bounds.top + edge -> scrollState.scrollBy(-160f)
+                    d.position.y > bounds.bottom - edge -> scrollState.scrollBy(160f)
                 }
             }
             delay(16)
@@ -192,8 +188,10 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
         )
     }
 
-    // Endungen, die bereits einem Ordner zugewiesen sind (für das Check-Icon)
+    // Endungen, die bereits zugewiesen sind (Check-Icon auf den Chips)
     val assignedExtensions = state.assignments.flatMap { it.extensions }.toSet()
+    // Ordner -> zugewiesene Suffixe (für die Chip-Zeile unter dem Ordnernamen)
+    val assignedByFolder = state.assignments.associate { it.targetFolderPath to it.extensions }
 
     Scaffold(
         topBar = {
@@ -207,11 +205,8 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
             )
         },
         bottomBar = {
-            // Feste Run-Bar: immer sichtbar, mit Fortschritt
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (state.running && state.progressTotal > 0) {
@@ -219,10 +214,7 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                         progress = { state.progressDone.toFloat() / state.progressTotal },
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Text(
-                        "${state.progressDone} / ${state.progressTotal}",
-                        style = MaterialTheme.typography.bodySmall
-                    )
+                    Text("${state.progressDone} / ${state.progressTotal}", style = MaterialTheme.typography.bodySmall)
                 }
                 Button(
                     onClick = { viewModel.run() },
@@ -237,127 +229,97 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
         }
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            Row(modifier = Modifier.fillMaxSize()) {
-                // --- Linke Spalte: Scan, Chips, Zuweisungen ---
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .padding(16.dp)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .onGloballyPositioned { contentBounds = it.boundsInWindow() }
+                    .verticalScroll(scrollState)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (!state.hasAllFilesAccess) {
+                    Text(
+                        text = "„Zugriff auf alle Dateien“ fehlt – in den Einstellungen erteilen.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+
+                FilledTonalButton(
+                    onClick = { viewModel.scan() },
+                    enabled = state.rootPath != null && !state.scanning && state.hasAllFilesAccess,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    if (!state.hasAllFilesAccess) {
-                        Text(
-                            text = "„Zugriff auf alle Dateien“ fehlt – in den Einstellungen erteilen.",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
+                    Text(if (state.scanning) "Scanne…" else "Scan starten")
+                }
+                if (state.scanning) {
+                    CircularProgressIndicator()
+                }
 
-                    FilledTonalButton(
-                        onClick = { viewModel.scan() },
-                        enabled = state.rootPath != null && !state.scanning && state.hasAllFilesAccess,
-                        modifier = Modifier.fillMaxWidth()
+                // --- Oben: Endungs-Chips über die volle Breite ---
+                if (state.chips.isNotEmpty()) {
+                    Text("Endungen – per Langdruck auf einen Ordner unten ziehen:", style = MaterialTheme.typography.titleMedium)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(if (state.scanning) "Scanne…" else "Scan starten")
-                    }
-                    if (state.scanning) {
-                        CircularProgressIndicator()
-                    }
-
-                    if (state.chips.isNotEmpty()) {
-                        Text("Endungen – auf Ordner rechts ziehen:", style = MaterialTheme.typography.titleMedium)
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            state.chips.forEach { chip ->
-                                DraggableChip(
-                                    chip = chip,
-                                    selected = chip.extension in state.selectedExtensions,
-                                    assigned = chip.extension in assignedExtensions,
-                                    onToggle = { viewModel.toggleChip(chip.extension) },
-                                    onDragStart = { globalPos -> drag = ChipDrag(chip.extension, globalPos) },
-                                    onDragMove = { amount ->
-                                        drag?.let { d -> drag = d.copy(position = d.position + amount) }
-                                    },
-                                    onDragEnd = {
-                                        val d = drag
-                                        if (d != null) {
-                                            val target = folderBounds.entries
-                                                .firstOrNull { it.value.contains(d.position) }
-                                                ?.key
-                                            if (target != null) {
-                                                viewModel.assignChipsToFolder(setOf(d.extension), target)
-                                            }
+                        state.chips.forEach { chip ->
+                            DraggableChip(
+                                chip = chip,
+                                selected = chip.extension in state.selectedExtensions,
+                                assigned = chip.extension in assignedExtensions,
+                                onToggle = { viewModel.toggleChip(chip.extension) },
+                                onDragStart = { globalPos -> drag = ChipDrag(chip.extension, globalPos) },
+                                onDragMove = { amount ->
+                                    drag?.let { d -> drag = d.copy(position = d.position + amount) }
+                                },
+                                onDragEnd = {
+                                    val d = drag
+                                    if (d != null) {
+                                        val target = folderBounds.entries
+                                            .firstOrNull { it.value.contains(d.position) }
+                                            ?.key
+                                        if (target != null) {
+                                            viewModel.assignChipsToFolder(setOf(d.extension), target)
                                         }
-                                        drag = null
                                     }
-                                )
-                            }
-                        }
-                    }
-
-                    if (state.assignments.isNotEmpty()) {
-                        Text("Zuweisungen:", style = MaterialTheme.typography.titleMedium)
-                        state.assignments.forEach { assignment ->
-                            AssignmentCard(
-                                assignment = assignment,
-                                onRemove = { viewModel.removeAssignment(assignment.targetFolderPath) }
+                                    drag = null
+                                }
                             )
                         }
                     }
-
-                    if (state.message != null) {
-                        Text(state.message!!, style = MaterialTheme.typography.bodyMedium)
-                    }
                 }
 
-                // --- Rechte Spalte: Ordnerliste (Drop-Ziele) mit Auto-Scroll, dezent abgesetzt ---
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(16.dp))
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text("Zielordner", style = MaterialTheme.typography.titleMedium)
-                    OutlinedButton(
-                        onClick = { viewModel.openTargetBrowser() },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Anderer Ordner…") }
-                    OutlinedButton(
-                        onClick = { showNewFolderDialog = true },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                // --- Darunter: Ordnerliste über die volle Breite ---
+                Text("Zielordner", style = MaterialTheme.typography.titleMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { viewModel.openTargetBrowser() }, modifier = Modifier.weight(1f)) {
+                        Text("Anderer Ordner…")
+                    }
+                    OutlinedButton(onClick = { showNewFolderDialog = true }, modifier = Modifier.weight(1f)) {
                         Icon(Icons.Default.CreateNewFolder, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Neuer Ordner")
                     }
-                    val allTargets = state.rootFolders + state.extraTargetFolders
-                    if (allTargets.isEmpty()) {
-                        Text(
-                            "Noch keine Ordner – „Neuer Ordner“ oder „Anderer Ordner…“.",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                    LazyColumn(
-                        state = folderListState,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                            .onGloballyPositioned { folderListBounds = it.boundsInWindow() },
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(allTargets, key = { it }) { folderPath ->
-                            FolderDropTarget(
-                                folderPath = folderPath,
-                                highlighted = drag != null && folderBounds[folderPath]?.contains(drag!!.position) == true,
-                                onBounds = { folderBounds[folderPath] = it }
-                            )
-                        }
-                    }
+                }
+                val allTargets = state.rootFolders + state.extraTargetFolders
+                if (allTargets.isEmpty()) {
+                    Text(
+                        "Noch keine Ordner – „Neuer Ordner“ oder „Anderer Ordner…“.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                allTargets.forEach { folderPath ->
+                    FolderDropTarget(
+                        folderPath = folderPath,
+                        assignedExtensions = assignedByFolder[folderPath].orEmpty(),
+                        highlighted = drag != null && folderBounds[folderPath]?.contains(drag!!.position) == true,
+                        onBounds = { folderBounds[folderPath] = it },
+                        onRemoveAssignment = { viewModel.removeAssignment(folderPath) }
+                    )
+                }
+
+                if (state.message != null) {
+                    Text(state.message!!, style = MaterialTheme.typography.bodyMedium)
                 }
             }
 
@@ -398,11 +360,7 @@ private fun DraggableChip(
         onClick = onToggle,
         label = { Text(if (chip.extension.isEmpty()) "(ohne)" else chip.extension) },
         leadingIcon = if (assigned) ({
-            Icon(
-                Icons.Default.CheckCircle,
-                contentDescription = "zugewiesen",
-                modifier = Modifier.size(18.dp)
-            )
+            Icon(Icons.Default.CheckCircle, contentDescription = "zugewiesen", modifier = Modifier.size(18.dp))
         }) else null,
         trailingIcon = { Text("${chip.fileCount}") },
         colors = FilterChipDefaults.filterChipColors(
@@ -414,7 +372,7 @@ private fun DraggableChip(
         modifier = Modifier
             .onGloballyPositioned { chipGlobal = it.boundsInWindow().topLeft }
             .pointerInput(chip.extension) {
-                // Long-Press startet den Drag – ein normaler vertikaler Swipe scrollt weiter
+                // Long-Press startet den Drag – normaler Swipe scrollt weiter
                 detectDragGesturesAfterLongPress(
                     onDragStart = { pos -> onDragStart(chipGlobal + pos) },
                     onDrag = { change, dragAmount ->
@@ -428,30 +386,69 @@ private fun DraggableChip(
     )
 }
 
-/** Ordner-Zeile als Drop-Ziel. */
+/**
+ * Ordner-Zeile über die volle Breite: Name oben, darunter die zugewiesenen Suffix-Chips.
+ * Nimmt per Drag & Drop Chips entgegen.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FolderDropTarget(folderPath: String, highlighted: Boolean, onBounds: (Rect) -> Unit) {
+private fun FolderDropTarget(
+    folderPath: String,
+    assignedExtensions: Set<String>,
+    highlighted: Boolean,
+    onBounds: (Rect) -> Unit,
+    onRemoveAssignment: () -> Unit
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .onGloballyPositioned { onBounds(it.boundsInWindow()) }
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(if (highlighted) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
                 .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Icon(Icons.Default.Folder, contentDescription = null)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = File(folderPath).name,
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Folder, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = File(folderPath).name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                if (assignedExtensions.isNotEmpty()) {
+                    IconButton(onClick = onRemoveAssignment) {
+                        Icon(Icons.Default.Delete, contentDescription = "Zuweisung entfernen")
+                    }
+                }
+            }
+            if (assignedExtensions.isNotEmpty()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    assignedExtensions.sorted().forEach { ext ->
+                        val color = colorForExtension(ext)
+                        AssistChip(
+                            onClick = {},
+                            label = { Text(if (ext.isEmpty()) "(ohne Endung)" else ext) },
+                            leadingIcon = {
+                                Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
+                            },
+                            colors = AssistChipDefaults.assistChipColors(
+                                containerColor = color.copy(alpha = 0.25f),
+                                labelColor = color.copy(alpha = 0.95f),
+                                leadingIconContentColor = color
+                            )
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -480,18 +477,12 @@ private fun SettingsDialog(
                     Text("Root-Ordner ändern…")
                 }
                 if (!state.hasAllFilesAccess) {
-                    Text(
-                        "„Zugriff auf alle Dateien“ fehlt.",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    Text("„Zugriff auf alle Dateien“ fehlt.", style = MaterialTheme.typography.bodyMedium)
                     Button(onClick = onGrantPermission, modifier = Modifier.fillMaxWidth()) {
                         Text("Berechtigung erteilen")
                     }
                 } else {
-                    Text(
-                        "„Zugriff auf alle Dateien“ ist aktiv.",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    Text("„Zugriff auf alle Dateien“ ist aktiv.", style = MaterialTheme.typography.bodyMedium)
                 }
             }
         },
@@ -520,10 +511,7 @@ private fun RootBrowserDialog(
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(currentPath, style = MaterialTheme.typography.bodySmall)
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(onClick = onUp)
-                        .padding(vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth().clickable(onClick = onUp).padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(Icons.Default.KeyboardArrowUp, contentDescription = null)
@@ -532,10 +520,7 @@ private fun RootBrowserDialog(
                 }
                 folders.forEach { path ->
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onEnter(path) }
-                            .padding(vertical = 8.dp),
+                        modifier = Modifier.fillMaxWidth().clickable { onEnter(path) }.padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(Icons.Default.Folder, contentDescription = null)
@@ -545,71 +530,7 @@ private fun RootBrowserDialog(
                 }
             }
         },
-        confirmButton = {
-            TextButton(onClick = onConfirm) { Text(confirmLabel) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Abbrechen") }
-        }
+        confirmButton = { TextButton(onClick = onConfirm) { Text(confirmLabel) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } }
     )
-}
-
-/**
- * Zuweisungs-Karte: Ordner oben, darunter die zugewiesenen Suffixe als bunte Chips
- * (gleiche Farbe wie der jeweilige Endungs-Chip in der Übersicht).
- */
-@Composable
-private fun AssignmentCard(assignment: FolderAssignment, onRemove: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Folder, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = File(assignment.targetFolderPath).name,
-                        style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        assignment.targetFolderPath,
-                        style = MaterialTheme.typography.bodySmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                IconButton(onClick = onRemove) {
-                    Icon(Icons.Default.Delete, contentDescription = "Zuweisung entfernen")
-                }
-            }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                assignment.extensions.sorted().forEach { ext ->
-                    val color = colorForExtension(ext)
-                    AssistChip(
-                        onClick = {},
-                        label = { Text(if (ext.isEmpty()) "(ohne Endung)" else ext) },
-                        leadingIcon = {
-                            Icon(
-                                Icons.Default.CheckCircle,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        },
-                        colors = androidx.compose.material3.AssistChipDefaults.assistChipColors(
-                            containerColor = color.copy(alpha = 0.25f),
-                            labelColor = color.copy(alpha = 0.95f),
-                            leadingIconContentColor = color
-                        )
-                    )
-                }
-            }
-        }
-    }
 }
