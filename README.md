@@ -68,8 +68,6 @@ folder, not in the app.
 
 ---
 
-*James — a diligent butler for your folders. Everything in its place, sir.*
-
 ---
 
 ## Disclaimer
@@ -91,5 +89,11 @@ cd Android
 
 Requirements: JDK 17 and the Android SDK (path configured in `Android/local.properties`).
 APKs are written to `Android/app/build/outputs/apk/debug/app-debug.apk` and
-`Android/app/build/outputs/apk/release/app-release-unsigned.apk` (unsigned, since no
-signing key is configured — add a `signingConfig` for distribution).
+`Android/app/build/outputs/apk/release/app-release.apk`. The release APK is signed via
+`Android/signing.properties` (gitignored) locally, or via GitHub secrets
+(`KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) in CI — without a
+keystore the build stays unsigned and cannot be installed.
+
+---
+
+*James — a diligent butler for your folders. Everything in its place, sir.*
