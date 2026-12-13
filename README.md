@@ -51,6 +51,21 @@ That's it. James takes care of the rest.
 
 Step-by-step instructions: [GUIDE.md](GUIDE.md)
 
+## The `.james` config file
+
+Every assignment you make is also written to a plain-text **`.james` file** in the
+root folder — one line per target folder:
+
+```
+/storage/emulated/0/Download/Photos;jpg,png
+/storage/emulated/0/Download/Docs;pdf
+```
+
+When the app starts (or you switch the root folder), James looks for this file and
+restores the assignments automatically. So even if the app is uninstalled and
+reinstalled, your folder configuration survives — the `.james` file lives in your
+folder, not in the app.
+
 ---
 
 *James — a diligent butler for your folders. Everything in its place, sir.*
