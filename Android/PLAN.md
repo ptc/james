@@ -35,6 +35,7 @@
 | 17 | Zielordner frei wählbar | „Anderer Ordner…" öffnet Browser eine Ebene über dem Root – Ordner auf Download-Ebene oder ganz woanders als Drop-Ziel | Erledigt (commit) |
 | 18 | Zweispalten-Layout + Auto-Scroll | Ordnerliste als eigene rechte Spalte (LazyColumn); beim Drag nahe am oberen/unteren Rand auto-scrollt die Liste | Erledigt (commit) |
 | 19 | UI-Redesign | Settings-Dialog (Zahnrad: Root-Wahl + Berechtigung), Run als feste Bottom-Bar mit Fortschritt, Check-Icon auf zugewiesenen Chips, konsistentes 8/12-dp-Spacing, Ellipsis-Texte | Erledigt (commit) |
+| 20 | Scroll-Fix + M3-Polish | Chip-Drag erst nach Long-Press (vertical scroll in Chip-Liste wieder möglich), Scan als FilledTonalButton, Ordnerliste mit surfaceContainer-Hintergrund abgesetzt | Erledigt (commit) |
 
 ## Teststrategie (testgetrieben)
 - Jede Domain-Logik (Scan, Gruppierung, Konflikt-Counter) erhält zuerst Unit-Tests, dann Implementierung (Red → Green).

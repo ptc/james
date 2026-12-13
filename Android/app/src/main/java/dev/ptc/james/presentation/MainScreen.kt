@@ -5,7 +5,7 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +43,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -252,7 +253,7 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                         )
                     }
 
-                    Button(
+                    FilledTonalButton(
                         onClick = { viewModel.scan() },
                         enabled = state.rootPath != null && !state.scanning && state.hasAllFilesAccess,
                         modifier = Modifier.fillMaxWidth()
@@ -311,12 +312,13 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                     }
                 }
 
-                // --- Rechte Spalte: Ordnerliste (Drop-Ziele) mit Auto-Scroll ---
+                // --- Rechte Spalte: Ordnerliste (Drop-Ziele) mit Auto-Scroll, dezent abgesetzt ---
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .padding(vertical = 16.dp, horizontal = 8.dp),
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(16.dp))
+                        .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text("Zielordner", style = MaterialTheme.typography.titleMedium)
@@ -411,7 +413,8 @@ private fun DraggableChip(
         modifier = Modifier
             .onGloballyPositioned { chipGlobal = it.boundsInWindow().topLeft }
             .pointerInput(chip.extension) {
-                detectDragGestures(
+                // Long-Press startet den Drag – ein normaler vertikaler Swipe scrollt weiter
+                detectDragGesturesAfterLongPress(
                     onDragStart = { pos -> onDragStart(chipGlobal + pos) },
                     onDrag = { change, dragAmount ->
                         change.consume()
