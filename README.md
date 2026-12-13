@@ -41,6 +41,10 @@ with its creation date (`2024-05-17_photo.jpg`), so nothing ever overwrites anyt
 
 That's it. James takes care of the rest.
 
+## Guide
+
+Step-by-step instructions (in German): [ANLEITUNG.md](ANLEITUNG.md)
+
 ---
 
 *James — a diligent butler for your folders. Everything in its place, sir.*
