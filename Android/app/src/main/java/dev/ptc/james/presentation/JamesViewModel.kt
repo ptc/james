@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.ptc.james.R
 import dev.ptc.james.data.fs.FileSystemBrowser
+import dev.ptc.james.data.fs.JamesConfigFile
 import dev.ptc.james.data.fs.FileSystemMover
 import dev.ptc.james.data.fs.FileSystemScanner
 import dev.ptc.james.data.prefs.AssignmentRepositoryImpl
@@ -84,6 +85,7 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
                     hasAllFilesAccess = Environment.isExternalStorageManager()
                 )
             }
+            loadConfigFromRoot(root) // .james-Datei einlesen, falls vorhanden
             refreshRootFolders()
             scan() // beim Start automatisch scannen
         }
@@ -111,9 +113,26 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repository.setRootPath(path)
             _state.update { it.copy(rootPath = path, message = null) }
+            loadConfigFromRoot(path) // .james-Datei des neuen Root einlesen
             refreshRootFolders()
             scan()
         }
+    }
+
+    /** Persistiert Zuweisungen im DataStore UND als `.james`-Datei im Root-Ordner. */
+    private suspend fun persistAssignments(assignments: List<FolderAssignment>) {
+        repository.setAssignments(assignments)
+        state.value.rootPath?.let { root ->
+            runCatching { JamesConfigFile.write(root, assignments) }
+        }
+    }
+
+    /** Liest `<root>/.james` ein und übernimmt die Zuweisungen (z. B. nach App-Neuinstallation). */
+    private suspend fun loadConfigFromRoot(root: String) {
+        val fromFile = JamesConfigFile.read(root) ?: return
+        if (fromFile.isEmpty()) return
+        repository.setAssignments(fromFile)
+        _state.update { it.copy(assignments = fromFile) }
     }
 
     /** Lädt die Unterordner des aktuellen Root-Ordners (Drop-Ziele) inkl. Dateizahl pro Ordner. */
@@ -244,7 +263,7 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
             } else {
                 current += FolderAssignment(targetFolderPath = targetPath, extensions = extensions)
             }
-            repository.setAssignments(current)
+            persistAssignments(current)
             _state.update { it.copy(assignments = current) }
         }
     }
@@ -263,7 +282,7 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
             } else {
                 current += FolderAssignment(targetFolderPath = targetPath, extensions = selected)
             }
-            repository.setAssignments(current)
+            persistAssignments(current)
             _state.update { it.copy(assignments = current, selectedExtensions = emptySet()) }
         }
     }
@@ -291,7 +310,7 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
                     if (remaining.isEmpty()) null else a.copy(extensions = remaining)
                 } else a
             }
-            repository.setAssignments(current)
+            persistAssignments(current)
             _state.update { it.copy(assignments = current) }
         }
     }
@@ -300,7 +319,7 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
     fun removeAssignment(targetFolderPath: String) {
         viewModelScope.launch {
             val current = repository.getAssignments().filterNot { it.targetFolderPath == targetFolderPath }
-            repository.setAssignments(current)
+            persistAssignments(current)
             _state.update { it.copy(assignments = current) }
         }
     }

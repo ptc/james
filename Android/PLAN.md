@@ -51,6 +51,7 @@
 | 33 | Ordner im Dateimanager öffnen | Open-in-new-Icon im Ordner-Header öffnet den Ordner direkt im Ordner: externe Speicherpfade über DocumentsContract-URI („primary:…“), sonst FileProvider-Fallback mit Chooser | Erledigt (commit) |
 | 34 | Darkmode (System/Hell/Dunkel) | ThemeMode im DataStore persistiert; Toggle-Chips in den Einstellungen; JamesTheme mit darkColorScheme, MainActivity koppelt State an Theme | Erledigt (commit) |
 | 35 | Datei-Anzahl nach Run sofort aktualisieren | run() lädt nach dem Verschieben refreshRootFolders() (Badges) und die Dateilisten aller aufgeklappten Ordner neu – kein Neustart mehr nötig | Erledigt (commit) |
+| 36 | `.james`-Config im Root-Ordner | Zuweisungen werden als menschenlesbare `.james`-Datei (Zeilen: `Pfad;ext1,ext2`) im Root geschrieben und beim Start/Root-Wechsel wieder eingelesen (App-Verlust → Config wieder da); Scanner überspringt die Datei | Erledigt (commit) |
 
 ## Teststrategie (testgetrieben)
 - Jede Domain-Logik (Scan, Gruppierung, Konflikt-Counter) erhält zuerst Unit-Tests, dann Implementierung (Red → Green).

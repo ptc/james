@@ -30,6 +30,8 @@ class FileSystemScanner : FolderScanner {
         dir.listFiles()?.forEach { child ->
             if (child.isDirectory) {
                 walk(child, relativeDir + child.name + "/", skip, out)
+            } else if (child.name == JamesConfigFile.FILE_NAME) {
+                // Konfigurationsdatei nie als Datei/Chip zählen
             } else {
                 out += FileEntry(
                     relativePath = relativeDir + child.name,
