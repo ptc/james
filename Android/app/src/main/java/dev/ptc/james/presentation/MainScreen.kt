@@ -7,6 +7,7 @@ import android.provider.Settings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.horizontalScroll
@@ -83,7 +84,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -381,30 +381,20 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                     } else {
                         // --- Telefon: eine scrollbare Liste; nur die Chip-Zeile ist sticky ---
                         // Am Listenanfang (nach dem Laden) Chips vollständig umbrechend.
-                        // Ein-/Ausklappen über die reale Position des obersten Ordner-Elements
-                        // (nicht über den Scroll-Offset, der bei stickyHeadern unzuverlässig ist),
-                        // mit Hysterese: einklappen, sobald der Ordnerkopf die Höhe der
-                        // kompakten Chip-Zeile erreicht; erst wieder ausklappen, wenn er die
-                        // volle ausgeklappte Höhe unterschreitet.
+                        // Einklappen direkt beim ersten Runter scrollen: sobald der oberste
+                        // Ordnerkopf seine natürliche Position unter dem ausgeklappten Header
+                        // verlässt. Ausklappen erst, wenn die Liste ganz oben ist UND weiter
+                        // nach unten gezogen wird (Pull am oberen Rand, siehe pointerInput).
                         var chipsCompact by remember { mutableStateOf(false) }
                         var chipsHeaderExpanded by remember { mutableStateOf(0f) }
-                        var chipsHeaderCompact by remember { mutableStateOf(0f) }
                         var foldersHeadTop by remember { mutableStateOf<Float?>(null) }
-                        val density = LocalDensity.current
-                        LaunchedEffect(foldersHeadTop, listBounds) {
+                        LaunchedEffect(foldersHeadTop, listBounds, chipsHeaderExpanded) {
                             val head = foldersHeadTop
                             val top = listBounds?.top
-                            if (head != null && top != null) {
-                                val compactH = if (chipsHeaderCompact > 0f) chipsHeaderCompact else with(density) { 56.dp.toPx() }
-                                val expandedH = if (chipsHeaderExpanded > 0f) chipsHeaderExpanded else compactH
-                                // einklappen, sobald der Ordnerkopf die kompakte Header-Kante erreicht;
-                                // ausklappen erst, wenn beim Zurückscrollen die halbe Differenz
-                                // zwischen ausgeklappter und kompakter Höhe zurückgelegt ist
-                                if (!chipsCompact && head <= top + compactH) {
-                                    chipsCompact = true
-                                } else if (chipsCompact && head > top + compactH - (expandedH - compactH).coerceAtLeast(0f) / 2f) {
-                                    chipsCompact = false
-                                }
+                            if (!chipsCompact && chipsHeaderExpanded > 0f && head != null && top != null &&
+                                head < top + chipsHeaderExpanded - 1f
+                            ) {
+                                chipsCompact = true
                             }
                         }
                         LazyColumn(
@@ -414,6 +404,18 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp)
                                 .onGloballyPositioned { listBounds = it.boundsInWindow() }
+                                .pointerInput(chipsCompact) {
+                                    detectDragGestures { _, dragAmount ->
+                                        // Ausklappen erst, wenn ganz oben und weiter nach unten gezogen wird
+                                        if (chipsCompact &&
+                                            listScrollState.firstVisibleItemIndex == 0 &&
+                                            listScrollState.firstVisibleItemScrollOffset <= 0 &&
+                                            dragAmount.y > 0f
+                                        ) {
+                                            chipsCompact = false
+                                        }
+                                    }
+                                }
                         ) {
                             if (state.chips.isNotEmpty()) {
                                 stickyHeader(key = "chips") {
@@ -425,10 +427,9 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                                             .padding(vertical = 8.dp)
                                             // weiches Ein-/Ausklappen statt abruptem Wechsel
                                             .animateContentSize()
-                                            // beide Header-Höhen für die Hysterese-Schwellen merken
+                                            // volle Header-Höhe merken, solange die Zeile ausgeklappt ist
                                             .onGloballyPositioned {
-                                                val h = it.size.height.toFloat()
-                                                if (chipsCompact) chipsHeaderCompact = h else chipsHeaderExpanded = h
+                                                if (!chipsCompact) chipsHeaderExpanded = it.size.height.toFloat()
                                             },
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
