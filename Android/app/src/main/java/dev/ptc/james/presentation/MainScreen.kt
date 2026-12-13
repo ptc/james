@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -28,10 +29,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -69,6 +73,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -83,17 +88,14 @@ import kotlin.math.roundToInt
 /** Aktiver Drag-Vorgang: gezogener Chip + aktuelle Finger-Position (global). */
 private data class ChipDrag(val extension: String, val position: Offset)
 
-/** Bereich (px) am oberen/unteren Rand der Ordnerliste, in dem auto-gescrollt wird. */
+/** Bereich (dp) am Rand der Ordnerliste, in dem auto-gescrollt wird. */
 private const val AUTOSCROLL_EDGE_DP = 56f
 
 /**
- * Hauptbildschirm der App – zweispaltig:
- * links Root/Scan/Chips/Zuweisungen/Run, rechts die Ordnerliste als eigene Spalte
- * (mit Auto-Scroll beim Drag & Drop an den Rändern).
- *
- * - Root-Ordner wird über einen In-App-Ordnerbrowser gewählt (kein Textfeld), Default: Download.
- * - Endungs-Chips sind bunt (Farbe pro Endung) und per Drag & Drop auf Ordner ziehbar.
- * - Als Drop-Ziele dienen Unterordner des Root plus frei gewählte Ordner im System.
+ * Hauptbildschirm – modern reduziert:
+ * oben TopAppBar mit Settings (Root-Wahl, Berechtigung), darunter 50/50:
+ * links Scan + bunte Chips + Zuweisungen, rechts Ordnerliste (Auto-Scroll),
+ * unten feste Run-Bar (immer sichtbar, mit Fortschritt).
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -101,13 +103,12 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
 
-    // Drag & Drop: aktuell gezogener Chip + globale Bounds der Ordner-Zeilen (Hit-Test)
     var drag by remember { mutableStateOf<ChipDrag?>(null) }
     val folderBounds = remember { mutableStateMapOf<String, Rect>() }
     var folderListBounds by remember { mutableStateOf<Rect?>(null) }
     val folderListState = rememberLazyListState()
 
-    // Auto-Scroll der Ordnerliste, solange ein Chip gedraggt wird und nahe am Rand ist
+    // Auto-Scroll der Ordnerliste am oberen/unteren Rand während des Drags
     LaunchedEffect(drag) {
         while (drag != null) {
             val d = drag!!
@@ -123,7 +124,7 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
         }
     }
 
-    // Berechtigungs-Status aktualisieren, wenn die App wieder in den Vordergrund kommt
+    // Berechtigungs-Status aktualisieren bei Rückkehr in den Vordergrund
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -133,9 +134,24 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // Dialog: neuen Ordner im Root anlegen
+    var showSettings by remember { mutableStateOf(false) }
     var showNewFolderDialog by remember { mutableStateOf(false) }
     var newFolderName by remember { mutableStateOf("") }
+
+    if (showSettings) {
+        SettingsDialog(
+            state = state,
+            onDismiss = { showSettings = false },
+            onChangeRoot = { viewModel.openRootBrowser() },
+            onGrantPermission = {
+                val intent = Intent(
+                    Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                    Uri.parse("package:${context.packageName}")
+                )
+                context.startActivity(intent)
+            }
+        )
+    }
     if (showNewFolderDialog) {
         AlertDialog(
             onDismissRequest = { showNewFolderDialog = false },
@@ -160,13 +176,11 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
             }
         )
     }
-
-    // Ordner-Browser: Root-Ordner ODER Zielordner auswählen (ersetzt Textfelder)
     if (state.browsePath != null) {
         val isRootMode = state.browseMode == JamesViewModel.BrowseMode.ROOT
         RootBrowserDialog(
             title = if (isRootMode) "Root-Ordner wählen" else "Zielordner wählen",
-            confirmLabel = if (isRootMode) "Diesen Ordner als Root verwenden" else "Diesen Ordner als Ziel verwenden",
+            confirmLabel = if (isRootMode) "Als Root verwenden" else "Als Ziel verwenden",
             currentPath = state.browsePath!!,
             folders = state.rootFolders,
             onEnter = { viewModel.browseTo(it) },
@@ -176,69 +190,68 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
         )
     }
 
+    // Endungen, die bereits einem Ordner zugewiesen sind (für das Check-Icon)
+    val assignedExtensions = state.assignments.flatMap { it.extensions }.toSet()
+
     Scaffold(
-        topBar = { TopAppBar(title = { Text("James") }) }
-    ) { padding ->
-        // WICHTIG: innerPadding des Scaffold auf die Content-Wurzel anwenden,
-        // sonst liegen die obersten Inhalte unter der TopAppBar
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                // --- Oben über die ganze Breite: Root-Ordner (Anzeige + Browser) ---
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                ) {
-                    Icon(Icons.Default.Folder, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = state.rootPath ?: "…",
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 2,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    OutlinedButton(onClick = { viewModel.openRootBrowser() }) {
-                        Text("Ordner wählen")
+        topBar = {
+            TopAppBar(
+                title = { Text("James") },
+                actions = {
+                    IconButton(onClick = { showSettings = true }) {
+                        Icon(Icons.Default.Settings, contentDescription = "Einstellungen")
                     }
                 }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp)
+            )
+        },
+        bottomBar = {
+            // Feste Run-Bar: immer sichtbar, mit Fortschritt
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (state.running && state.progressTotal > 0) {
+                    LinearProgressIndicator(
+                        progress = { state.progressDone.toFloat() / state.progressTotal },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        "${state.progressDone} / ${state.progressTotal}",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                Button(
+                    onClick = { viewModel.run() },
+                    enabled = state.rootPath != null && state.assignments.isNotEmpty() && !state.running && state.hasAllFilesAccess,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                // --- Linke Spalte: Scan, Chips, Zuweisungen, Run ---
+                    Icon(Icons.Default.PlayArrow, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(if (state.running) "Läuft…" else "Run: Dateien verschieben")
+                }
+            }
+        }
+    ) { padding ->
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+            Row(modifier = Modifier.fillMaxSize()) {
+                // --- Linke Spalte: Scan, Chips, Zuweisungen ---
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
+                        .padding(16.dp)
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Berechtigung
                     if (!state.hasAllFilesAccess) {
                         Text(
-                            text = "Damit James Dateien verschieben darf, wird „Zugriff auf alle Dateien“ benötigt.",
+                            text = "„Zugriff auf alle Dateien“ fehlt – in den Einstellungen erteilen.",
                             style = MaterialTheme.typography.bodyMedium
                         )
-                        Button(
-                            onClick = {
-                                val intent = Intent(
-                                    Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                                    Uri.parse("package:${context.packageName}")
-                                )
-                                context.startActivity(intent)
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Berechtigung erteilen")
-                        }
                     }
 
-                    // Scan
                     Button(
                         onClick = { viewModel.scan() },
                         enabled = state.rootPath != null && !state.scanning && state.hasAllFilesAccess,
@@ -246,15 +259,21 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                     ) {
                         Text(if (state.scanning) "Scanne…" else "Scan starten")
                     }
+                    if (state.scanning) {
+                        CircularProgressIndicator()
+                    }
 
-                    // Bunte Endungs-Chips (dragbar)
                     if (state.chips.isNotEmpty()) {
-                        Text("Endungen (auf einen Ordner rechts ziehen):", style = MaterialTheme.typography.titleMedium)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Endungen – auf Ordner rechts ziehen:", style = MaterialTheme.typography.titleMedium)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             state.chips.forEach { chip ->
                                 DraggableChip(
                                     chip = chip,
                                     selected = chip.extension in state.selectedExtensions,
+                                    assigned = chip.extension in assignedExtensions,
                                     onToggle = { viewModel.toggleChip(chip.extension) },
                                     onDragStart = { globalPos -> drag = ChipDrag(chip.extension, globalPos) },
                                     onDragMove = { amount ->
@@ -277,69 +296,46 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                         }
                     }
 
-                    // Zuweisungen
                     if (state.assignments.isNotEmpty()) {
                         Text("Zuweisungen:", style = MaterialTheme.typography.titleMedium)
-                        state.assignments.forEach { assignment: FolderAssignment ->
+                        state.assignments.forEach { assignment ->
                             AssignmentCard(
-                                assignment,
+                                assignment = assignment,
                                 onRemove = { viewModel.removeAssignment(assignment.targetFolderPath) }
                             )
                         }
                     }
 
-                    // Run
-                    Button(
-                        onClick = { viewModel.run() },
-                        enabled = state.rootPath != null && state.assignments.isNotEmpty() && !state.running && state.hasAllFilesAccess,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(if (state.running) "Läuft…" else "Run: Dateien verschieben")
-                    }
-                    if (state.running && state.progressTotal > 0) {
-                        LinearProgressIndicator(
-                            progress = { state.progressDone.toFloat() / state.progressTotal },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Text("${state.progressDone} / ${state.progressTotal}")
-                    }
                     if (state.message != null) {
                         Text(state.message!!, style = MaterialTheme.typography.bodyMedium)
                     }
-                    if (state.scanning) {
-                        CircularProgressIndicator()
-                    }
                 }
 
-                // --- Rechte Spalte: Ordnerliste (Drop-Ziele) mit Auto-Scroll, 50 % Breite ---
+                // --- Rechte Spalte: Ordnerliste (Drop-Ziele) mit Auto-Scroll ---
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .padding(vertical = 8.dp),
+                        .padding(vertical = 16.dp, horizontal = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text("Zielordner", style = MaterialTheme.typography.titleMedium)
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = { viewModel.openTargetBrowser() },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Anderer Ordner…")
-                        }
-                        OutlinedButton(
-                            onClick = { showNewFolderDialog = true },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(Icons.Default.CreateNewFolder, contentDescription = null)
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Neu")
-                        }
+                    OutlinedButton(
+                        onClick = { viewModel.openTargetBrowser() },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Anderer Ordner…") }
+                    OutlinedButton(
+                        onClick = { showNewFolderDialog = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.CreateNewFolder, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Neuer Ordner")
                     }
                     val allTargets = state.rootFolders + state.extraTargetFolders
                     if (allTargets.isEmpty()) {
                         Text(
-                            "(noch keine Ordner – „Neu“ oder „Anderer Ordner…“)",
+                            "Noch keine Ordner – „Neuer Ordner“ oder „Anderer Ordner…“.",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -360,10 +356,9 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                         }
                     }
                 }
-                }  // innere Row (zwei Spalten)
-            }  // äußere Column (Top-Zeile + zwei Spalten)
+            }
 
-            // --- Drag-Ghost: gezogener Chip schwebt über dem Finger ---
+            // Drag-Ghost
             drag?.let { d ->
                 Surface(
                     shape = RoundedCornerShape(16.dp),
@@ -382,11 +377,12 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
     }
 }
 
-/** Bunter, per Drag & Drop ziehbarer Endungs-Chip. */
+/** Bunter Chip; Check-Icon, wenn die Endung bereits zugewiesen ist. */
 @Composable
 private fun DraggableChip(
     chip: ExtensionChip,
     selected: Boolean,
+    assigned: Boolean,
     onToggle: () -> Unit,
     onDragStart: (globalPos: Offset) -> Unit,
     onDragMove: (dragAmount: Offset) -> Unit,
@@ -397,7 +393,14 @@ private fun DraggableChip(
     FilterChip(
         selected = selected,
         onClick = onToggle,
-        label = { Text(if (chip.extension.isEmpty()) "(ohne Endung)" else chip.extension) },
+        label = { Text(if (chip.extension.isEmpty()) "(ohne)" else chip.extension) },
+        leadingIcon = if (assigned) ({
+            Icon(
+                Icons.Default.CheckCircle,
+                contentDescription = "zugewiesen",
+                modifier = Modifier.size(18.dp)
+            )
+        }) else null,
         trailingIcon = { Text("${chip.fileCount}") },
         colors = FilterChipDefaults.filterChipColors(
             containerColor = base.copy(alpha = 0.30f),
@@ -421,7 +424,7 @@ private fun DraggableChip(
     )
 }
 
-/** Ordner-Zeile als Drop-Ziel für Chips (Highlight beim Darüberziehen). */
+/** Ordner-Zeile als Drop-Ziel. */
 @Composable
 private fun FolderDropTarget(folderPath: String, highlighted: Boolean, onBounds: (Rect) -> Unit) {
     Card(
@@ -442,14 +445,59 @@ private fun FolderDropTarget(folderPath: String, highlighted: Boolean, onBounds:
                 text = File(folderPath).name,
                 style = MaterialTheme.typography.bodyLarge,
                 maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
         }
     }
 }
 
-/** In-App-Ordnerbrowser zum Auswählen von Root- oder Zielordnern. */
+/** Einstellungs-Dialog: Root-Ordner + Berechtigung. */
+@Composable
+private fun SettingsDialog(
+    state: JamesViewModel.UiState,
+    onDismiss: () -> Unit,
+    onChangeRoot: () -> Unit,
+    onGrantPermission: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Einstellungen") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Root-Ordner", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    text = state.rootPath ?: "(Default: Download)",
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                OutlinedButton(onClick = onChangeRoot, modifier = Modifier.fillMaxWidth()) {
+                    Text("Root-Ordner ändern…")
+                }
+                if (!state.hasAllFilesAccess) {
+                    Text(
+                        "„Zugriff auf alle Dateien“ fehlt.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Button(onClick = onGrantPermission, modifier = Modifier.fillMaxWidth()) {
+                        Text("Berechtigung erteilen")
+                    }
+                } else {
+                    Text(
+                        "„Zugriff auf alle Dateien“ ist aktiv.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Fertig") }
+        }
+    )
+}
+
+/** In-App-Ordnerbrowser. */
 @Composable
 private fun RootBrowserDialog(
     title: String,
@@ -514,16 +562,15 @@ private fun AssignmentCard(assignment: FolderAssignment, onRemove: () -> Unit) {
                     text = assignment.extensions.joinToString(", ") { it.ifEmpty { "(ohne Endung)" } },
                     style = MaterialTheme.typography.bodyLarge,
                     maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     assignment.targetFolderPath,
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            Spacer(modifier = Modifier.width(8.dp))
             IconButton(onClick = onRemove) {
                 Icon(Icons.Default.Delete, contentDescription = "Zuweisung entfernen")
             }
