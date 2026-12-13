@@ -180,17 +180,39 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
         topBar = { TopAppBar(title = { Text("James") }) }
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-            ) {
-                // --- Linke Spalte: Root, Scan, Chips, Zuweisungen, Run ---
+            Column(modifier = Modifier.fillMaxSize()) {
+                // --- Oben über die ganze Breite: Root-Ordner (Anzeige + Browser) ---
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    Icon(Icons.Default.Folder, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = state.rootPath ?: "…",
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 2,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    OutlinedButton(onClick = { viewModel.openRootBrowser() }) {
+                        Text("Ordner wählen")
+                    }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp)
+                ) {
+                // --- Linke Spalte: Scan, Chips, Zuweisungen, Run ---
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .padding(16.dp)
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -208,20 +230,6 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                             context.startActivity(intent)
                         }) {
                             Text("Berechtigung erteilen")
-                        }
-                    }
-
-                    // Root-Ordner (Anzeige + Browser)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Folder, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = state.rootPath ?: "…",
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.weight(1f)
-                        )
-                        OutlinedButton(onClick = { viewModel.openRootBrowser() }) {
-                            Text("Ordner wählen")
                         }
                     }
 
@@ -301,7 +309,7 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .padding(vertical = 16.dp, horizontal = 8.dp),
+                        .padding(vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text("Zielordner", style = MaterialTheme.typography.titleMedium)
@@ -339,7 +347,8 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                         }
                     }
                 }
-            }
+                }  // innere Row (zwei Spalten)
+            }  // äußere Column (Top-Zeile + zwei Spalten)
 
             // --- Drag-Ghost: gezogener Chip schwebt über dem Finger ---
             drag?.let { d ->
