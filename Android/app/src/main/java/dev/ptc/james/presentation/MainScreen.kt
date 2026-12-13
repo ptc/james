@@ -380,12 +380,12 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                     } else {
                         // --- Telefon: eine scrollbare Liste; nur die Chip-Zeile ist sticky ---
                         // Am Listenanfang (nach dem Laden) Chips vollständig umbrechend.
-                        // Einklappen erst, wenn das oberste Ordner-Element oben erreicht ist:
-                        // dafür die volle Höhe der ausgeklappten Chip-Zeile messen und als
-                        // Schwellenwert für den Scroll-Offset verwenden.
-                        var chipsFullHeight by remember { mutableStateOf(0f) }
-                        val chipsCompact = chipsFullHeight > 0f &&
-                            listScrollState.firstVisibleItemScrollOffset > chipsFullHeight
+                        // Einklappen erst, wenn das oberste Ordner-Element den oberen
+                        // Listenrand erreicht – über dessen reale Position (nicht über
+                        // den Scroll-Offset, der bei stickyHeadern unzuverlässig ist).
+                        var foldersHeadTop by remember { mutableStateOf<Float?>(null) }
+                        val chipsCompact = foldersHeadTop != null && listBounds != null &&
+                            foldersHeadTop!! <= listBounds!!.top + 1f
                         LazyColumn(
                             state = listScrollState,
                             modifier = Modifier
@@ -403,11 +403,7 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                                             .background(MaterialTheme.colorScheme.surface)
                                             .padding(vertical = 8.dp)
                                             // weiches Ein-/Ausklappen statt abruptem Wechsel
-                                            .animateContentSize()
-                                            // volle Höhe merken, solange die Zeile ausgeklappt ist
-                                            .onGloballyPositioned {
-                                                if (!chipsCompact) chipsFullHeight = it.size.height.toFloat()
-                                            },
+                                            .animateContentSize(),
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         ChipsContent(
@@ -423,12 +419,18 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                                 }
                             }
                             item(key = "folders-head") {
-                                FoldersHeadContent(
-                                    allTargets = allTargets,
-                                    onOpenTargetBrowser = { viewModel.openTargetBrowser() },
-                                    onNewFolder = { showNewFolderDialog = true }
-                                )
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                Column(
+                                    modifier = Modifier.onGloballyPositioned {
+                                        foldersHeadTop = it.boundsInWindow().top
+                                    }
+                                ) {
+                                    FoldersHeadContent(
+                                        allTargets = allTargets,
+                                        onOpenTargetBrowser = { viewModel.openTargetBrowser() },
+                                        onNewFolder = { showNewFolderDialog = true }
+                                    )
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                }
                             }
                             foldersItems(
                                 state = state,
