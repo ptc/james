@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -48,7 +49,6 @@ import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -248,6 +248,13 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                     }
                 },
                 actions = {
+                    // Scan als Symbol neben dem Zahnrad
+                    IconButton(
+                        onClick = { viewModel.scan() },
+                        enabled = state.rootPath != null && !state.scanning && state.hasAllFilesAccess
+                    ) {
+                        Icon(Icons.Default.Refresh, contentDescription = "Scan starten")
+                    }
                     IconButton(onClick = { showSettings = true }) {
                         Icon(Icons.Default.Settings, contentDescription = "Einstellungen")
                     }
@@ -293,15 +300,12 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                                 style = MaterialTheme.typography.bodyMedium
                             )
                         }
-                        FilledTonalButton(
-                            onClick = { viewModel.scan() },
-                            enabled = state.rootPath != null && !state.scanning && state.hasAllFilesAccess,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(if (state.scanning) "Scanne…" else "Scan starten")
-                        }
                         if (state.scanning) {
-                            CircularProgressIndicator()
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Scanne…", style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
 
