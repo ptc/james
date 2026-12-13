@@ -43,6 +43,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -332,7 +333,10 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
-                allTargets.forEach { folderPath ->
+                allTargets.forEachIndexed { index, folderPath ->
+                    if (index > 0) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
                     FolderDropTarget(
                         folderPath = folderPath,
                         fileCount = state.folderFileCounts[folderPath],
@@ -425,18 +429,14 @@ private fun FolderDropTarget(
     onBounds: (Rect) -> Unit,
     onRemoveExtension: (String) -> Unit
 ) {
-    Card(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .onGloballyPositioned { onBounds(it.boundsInWindow()) }
+            .background(if (highlighted) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+            .padding(vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(if (highlighted) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Folder, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
@@ -473,7 +473,6 @@ private fun FolderDropTarget(
                     }
                 }
             }
-        }
     }
 }
 
