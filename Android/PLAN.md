@@ -42,6 +42,7 @@
 | 24 | Datei-Anzahl pro Ordner + gestaffelter Scroll | Ordnerzeile zeigt Datei-Anzahl als Badge („12 Dateien“); Auto-Scroll mit kubischer Geschwindigkeitskennlinie | Erledigt (commit) |
 | 25 | Auto-Scan + Menü | Scan automatisch beim App-Start und nach Root-Wechsel; manuell per Button (Overflow-Menü später entfernt) | Erledigt (commit) |
 | 26 | Responsives Layout | Telefon: Chips oben als fixierte Horizontal-Zeile, Ordnerliste scrollt darunter; Tablet (≥600 dp): Chips links, Ordnerliste rechts scrollbar, getrennt durch VerticalDivider | Erledigt (commit) |
+| 27 | Aufklappbare Ordner mit sticky Header | Klick auf Ordnernamen klappt Datei-Liste des Ordners auf/zu (Pfeil-Icon); aufgeklappter Header bleibt beim Scrollen oben sticky bis zum nächsten Ordner; eingeklappte Ordner sind nicht sticky; Dateizeilen mit Icon, Name und Größe | Erledigt (commit) |
 
 ## Teststrategie (testgetrieben)
 - Jede Domain-Logik (Scan, Gruppierung, Konflikt-Counter) erhält zuerst Unit-Tests, dann Implementierung (Red → Green).

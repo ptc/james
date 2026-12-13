@@ -49,6 +49,10 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
         val extraTargetFolders: List<String> = emptyList(),
         /** Anzahl der Dateien pro Ordner (für die Anzeige in der Ordnerliste). */
         val folderFileCounts: Map<String, Int> = emptyMap(),
+        /** Aufgeklappte Ordner in der Liste (zeigen ihre Dateien an). */
+        val expandedFolders: Set<String> = emptySet(),
+        /** Dateien pro aufgeklapptem Ordner. */
+        val folderFiles: Map<String, List<dev.ptc.james.domain.model.FolderFileInfo>> = emptyMap(),
         /** Aktueller Pfad im Ordner-Browser; null = Browser geschlossen. */
         val browsePath: String? = null,
         val browseMode: BrowseMode = BrowseMode.ROOT,
@@ -248,6 +252,20 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
             }
             repository.setAssignments(current)
             _state.update { it.copy(assignments = current, selectedExtensions = emptySet()) }
+        }
+    }
+
+    /** Klappt einen Ordner in der Liste auf (lädt seine Dateien) bzw. zu. */
+    fun toggleFolderExpanded(path: String) {
+        val expanded = state.value.expandedFolders
+        if (path in expanded) {
+            _state.update { it.copy(expandedFolders = expanded - path) }
+        } else {
+            _state.update { it.copy(expandedFolders = expanded + path) }
+            viewModelScope.launch {
+                val files = browser.listFiles(path)
+                _state.update { it.copy(folderFiles = it.folderFiles + (path to files)) }
+            }
         }
     }
 

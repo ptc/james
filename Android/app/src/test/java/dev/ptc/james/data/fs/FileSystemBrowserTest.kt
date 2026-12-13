@@ -52,4 +52,18 @@ class FileSystemBrowserTest {
         assertEquals(2, browser.countFiles(root.absolutePath))
         assertEquals(1, browser.countFiles(File(root, "sub").absolutePath))
     }
+
+    @Test
+    fun `listFiles liefert Dateien mit Name und Groesse`() = runBlocking {
+        val root = temp.newFolder("root")
+        File(root, "a.txt").writeText("abcde") // 5 Bytes
+        File(root, "b.jpg").writeText("xy")    // 2 Bytes
+        File(root, "sub").mkdir()              // Ordner darf nicht auftauchen
+
+        val files = browser.listFiles(root.absolutePath)
+
+        assertEquals(2, files.size)
+        val a = files.first { it.name == "a.txt" }
+        assertEquals(5L, a.sizeBytes)
+    }
 }

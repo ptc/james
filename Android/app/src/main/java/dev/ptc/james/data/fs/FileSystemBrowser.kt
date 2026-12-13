@@ -26,4 +26,12 @@ class FileSystemBrowser {
     suspend fun countFiles(path: String): Int = withContext(Dispatchers.IO) {
         File(path).listFiles()?.count { it.isFile } ?: 0
     }
+
+    /** Listet die direkt in einem Ordner liegenden Dateien (nicht rekursiv), alphabetisch sortiert. */
+    suspend fun listFiles(path: String): List<dev.ptc.james.domain.model.FolderFileInfo> = withContext(Dispatchers.IO) {
+        File(path).listFiles()?.filter { it.isFile }
+            ?.map { dev.ptc.james.domain.model.FolderFileInfo(it.name, it.length()) }
+            ?.sortedBy { it.name.lowercase() }
+            ?: emptyList()
+    }
 }
