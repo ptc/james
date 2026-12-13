@@ -85,6 +85,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -202,12 +204,12 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
     if (showNewFolderDialog) {
         AlertDialog(
             onDismissRequest = { showNewFolderDialog = false },
-            title = { Text("Neuer Ordner") },
+            title = { Text(stringResource(R.string.new_folder_title)) },
             text = {
                 OutlinedTextField(
                     value = newFolderName,
                     onValueChange = { newFolderName = it },
-                    label = { Text("Ordnername") },
+                    label = { Text(stringResource(R.string.folder_name_label)) },
                     singleLine = true
                 )
             },
@@ -216,39 +218,36 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                     viewModel.createFolderInRoot(newFolderName)
                     newFolderName = ""
                     showNewFolderDialog = false
-                }) { Text("Anlegen") }
+                }) { Text(stringResource(R.string.create)) }
             },
             dismissButton = {
-                TextButton(onClick = { showNewFolderDialog = false }) { Text("Abbrechen") }
+                TextButton(onClick = { showNewFolderDialog = false }) { Text(stringResource(R.string.cancel)) }
             }
         )
     }
     if (showRunConfirm) {
         AlertDialog(
             onDismissRequest = { showRunConfirm = false },
-            title = { Text("Dateien verschieben?") },
+            title = { Text(stringResource(R.string.run_confirm_title)) },
             text = {
-                Text(
-                    "$moveCount ${if (moveCount == 1) "Datei wird" else "Dateien werden"} " +
-                        "in die zugewiesenen Ordner verschoben und erhalten ein Datums-Präfix (yyyy-MM-dd)."
-                )
+                Text(pluralStringResource(R.plurals.run_confirm_files, moveCount, moveCount))
             },
             confirmButton = {
                 TextButton(onClick = {
                     showRunConfirm = false
                     viewModel.run()
-                }) { Text("Verschieben") }
+                }) { Text(stringResource(R.string.run_confirm_move)) }
             },
             dismissButton = {
-                TextButton(onClick = { showRunConfirm = false }) { Text("Abbrechen") }
+                TextButton(onClick = { showRunConfirm = false }) { Text(stringResource(R.string.cancel)) }
             }
         )
     }
     if (state.browsePath != null) {
         val isRootMode = state.browseMode == JamesViewModel.BrowseMode.ROOT
         RootBrowserDialog(
-            title = if (isRootMode) "Root-Ordner wählen" else "Zielordner wählen",
-            confirmLabel = if (isRootMode) "Als Root verwenden" else "Als Ziel verwenden",
+            title = stringResource(if (isRootMode) R.string.root_browser_title else R.string.target_browser_title),
+            confirmLabel = stringResource(if (isRootMode) R.string.use_as_root else R.string.use_as_target),
             currentPath = state.browsePath!!,
             folders = state.rootFolders,
             onEnter = { viewModel.browseTo(it) },
@@ -269,7 +268,7 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                             modifier = Modifier.size(28.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("James")
+                        Text(stringResource(R.string.app_name))
                     }
                 },
                 actions = {
@@ -278,10 +277,10 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                         onClick = { viewModel.scan() },
                         enabled = state.rootPath != null && !state.scanning && state.hasAllFilesAccess
                     ) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Scan starten")
+                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.cd_scan))
                     }
                     IconButton(onClick = { showSettings = true }) {
-                        Icon(Icons.Default.Settings, contentDescription = "Einstellungen")
+                        Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.cd_settings))
                     }
                 }
             )
@@ -305,7 +304,7 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                 ) {
                     Icon(Icons.Default.PlayArrow, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(if (state.running) "Läuft…" else "Run: Dateien verschieben")
+                    Text(if (state.running) stringResource(R.string.running) else stringResource(R.string.run_button))
                 }
             }
         }
@@ -324,7 +323,7 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                         ) {
                             if (!state.hasAllFilesAccess) {
                                 Text(
-                                    text = "„Zugriff auf alle Dateien“ fehlt – in den Einstellungen erteilen.",
+                                    text = stringResource(R.string.permission_missing),
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                             }
@@ -332,7 +331,7 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     CircularProgressIndicator(modifier = Modifier.size(20.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Scanne…", style = MaterialTheme.typography.bodySmall)
+                                    Text(stringResource(R.string.scanning), style = MaterialTheme.typography.bodySmall)
                                 }
                             }
                         }
@@ -460,7 +459,7 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                     modifier = Modifier.offset { IntOffset(d.position.x.roundToInt(), d.position.y.roundToInt()) - IntOffset(40, 20) }
                 ) {
                     Text(
-                        text = d.extension.ifEmpty { "(ohne Endung)" },
+                        text = d.extension.ifEmpty { stringResource(R.string.no_extension_ghost) },
                         color = Color.White,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
                     )
@@ -484,7 +483,7 @@ private fun ChipsContent(
 ) {
     if (state.chips.isEmpty()) return
     if (!horizontal) {
-        Text("Endungen – per Langdruck auf einen Ordner ziehen:", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.chips_hint), style = MaterialTheme.typography.titleMedium)
     }
     if (horizontal) {
         Row(
@@ -551,20 +550,20 @@ private fun FoldersHeadContent(
     onOpenTargetBrowser: () -> Unit,
     onNewFolder: () -> Unit
 ) {
-    Text("Zielordner", style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.targets_title), style = MaterialTheme.typography.titleMedium)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = onOpenTargetBrowser, modifier = Modifier.weight(1f)) {
-            Text("Anderer Ordner…")
+            Text(stringResource(R.string.other_folder))
         }
         OutlinedButton(onClick = onNewFolder, modifier = Modifier.weight(1f)) {
             Icon(Icons.Default.CreateNewFolder, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Neuer Ordner")
+            Text(stringResource(R.string.new_folder))
         }
     }
     if (allTargets.isEmpty()) {
         Text(
-            "Noch keine Ordner – „Neuer Ordner“ oder „Anderer Ordner…“.",
+            stringResource(R.string.no_folders),
             style = MaterialTheme.typography.bodySmall
         )
     }
@@ -644,9 +643,9 @@ private fun DraggableChip(
     FilterChip(
         selected = chip.extension in state.selectedExtensions,
         onClick = { onToggle(chip.extension) },
-        label = { Text(if (chip.extension.isEmpty()) "(ohne)" else chip.extension) },
+        label = { Text(if (chip.extension.isEmpty()) stringResource(R.string.no_extension_chip) else chip.extension) },
         leadingIcon = if (chip.extension in assignedExtensions) ({
-            Icon(Icons.Default.CheckCircle, contentDescription = "zugewiesen", modifier = Modifier.size(18.dp))
+            Icon(Icons.Default.CheckCircle, contentDescription = stringResource(R.string.cd_assigned), modifier = Modifier.size(18.dp))
         }) else null,
         trailingIcon = { Text("${chip.fileCount}") },
         colors = FilterChipDefaults.filterChipColors(
@@ -714,7 +713,7 @@ private fun FolderHeader(
                     color = MaterialTheme.colorScheme.secondaryContainer
                 ) {
                     Text(
-                        text = if (fileCount == 1) "1 Datei" else "$fileCount Dateien",
+                        text = pluralStringResource(R.plurals.file_count, fileCount, fileCount),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -794,14 +793,14 @@ private fun SmallAssignedChip(extension: String, onRemove: () -> Unit) {
             Icon(Icons.Default.CheckCircle, contentDescription = null, tint = color, modifier = Modifier.size(12.dp))
             Spacer(modifier = Modifier.width(4.dp))
             Text(
-                text = extension.ifEmpty { "(ohne)" },
+                text = extension.ifEmpty { stringResource(R.string.no_extension_chip) },
                 style = MaterialTheme.typography.labelSmall,
                 color = color.copy(alpha = 0.95f)
             )
             IconButton(onClick = onRemove, modifier = Modifier.size(18.dp)) {
                 Icon(
                     Icons.Default.Close,
-                    contentDescription = "Endung aus Ordner entfernen",
+                    contentDescription = stringResource(R.string.cd_remove_extension),
                     tint = color.copy(alpha = 0.8f),
                     modifier = Modifier.size(12.dp)
                 )
@@ -820,30 +819,30 @@ private fun SettingsDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Einstellungen") },
+        title = { Text(stringResource(R.string.settings_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Root-Ordner", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.root_folder_label), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    text = state.rootPath ?: "(Default: Download)",
+                    text = state.rootPath ?: stringResource(R.string.root_default),
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 OutlinedButton(onClick = onChangeRoot, modifier = Modifier.fillMaxWidth()) {
-                    Text("Root-Ordner ändern…")
+                    Text(stringResource(R.string.change_root))
                 }
                 if (!state.hasAllFilesAccess) {
-                    Text("„Zugriff auf alle Dateien“ fehlt.", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.permission_missing_short), style = MaterialTheme.typography.bodyMedium)
                     Button(onClick = onGrantPermission, modifier = Modifier.fillMaxWidth()) {
-                        Text("Berechtigung erteilen")
+                        Text(stringResource(R.string.grant_permission))
                     }
                 } else {
-                    Text("„Zugriff auf alle Dateien“ ist aktiv.", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.permission_active), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Fertig") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) } }
     )
 }
 
@@ -871,7 +870,7 @@ private fun RootBrowserDialog(
                 ) {
                     Icon(Icons.Default.KeyboardArrowUp, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(".. (eine Ebene hoch)")
+                    Text(stringResource(R.string.up_one_level))
                 }
                 folders.forEach { path ->
                     Row(
@@ -886,6 +885,6 @@ private fun RootBrowserDialog(
             }
         },
         confirmButton = { TextButton(onClick = onConfirm) { Text(confirmLabel) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
 }

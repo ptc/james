@@ -47,6 +47,7 @@
 | 29 | Scan als Header-Symbol + Run-Bestätigung | „Scan starten“ als Refresh-Icon in der TopAppBar neben dem Einstellungs-Zahnrad (großer Button entfällt); vor dem Run erscheint ein Bestätigungsdialog mit Anzahl der betroffenen Dateien | Erledigt (commit) |
 | 30 | Chip-Zeile: Titel nur einmal, weiches Collapse | Titel „Endungen …“ erscheint nur einmal ( kommt aus ChipsContent); Ein-/Ausklappen der Chip-Zeile beim Scrollen animiert (animateContentSize) statt abrupt | Erledigt (commit) |
 | 31 | Verzögertes Collapse + kompakterer oberer Bereich | Chip-Zeile klappt erst ein, wenn das oberste Ordner-Element oben erreicht ist (Schwelle = gemessene volle Header-Höhe); leerer Info-Block (Berechtigung/Scan) wird nicht gerendert, wenn nichts anzuzeigen ist – kein Leerraum unter dem App-Header | Erledigt (commit) |
+| 32 | Bilingual (EN default, DE) + Doku | Alle UI-Texte in String-Ressourcen: values = Englisch (Default), values-de = Deutsch; README mit Story-Einstieg, englischer Guide (GUIDE.md) und Build-Hinweis am Ende | Erledigt (commit) |
 
 ## Teststrategie (testgetrieben)
 - Jede Domain-Logik (Scan, Gruppierung, Konflikt-Counter) erhält zuerst Unit-Tests, dann Implementierung (Red → Green).

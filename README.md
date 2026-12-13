@@ -9,6 +9,9 @@
   <em>Tidy up any folder in seconds: drag a tag onto a folder, hit run, done.</em>
 </p>
 
+After a while, your Downloads folder is nothing but an unsorted pile of files.
+Tidying up by hand? Far too much effort. This is where **James** steps in.
+
 <p align="center">
   <img src="https://img.shields.io/badge/platform-Android-brightgreen" alt="Android" />
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license" />
@@ -43,8 +46,23 @@ That's it. James takes care of the rest.
 
 ## Guide
 
-Step-by-step instructions (in German): [ANLEITUNG.md](ANLEITUNG.md)
+Step-by-step instructions: [GUIDE.md](GUIDE.md)
 
 ---
 
 *James — a diligent butler for your folders. Everything in its place, sir.*
+
+---
+
+## Building the app
+
+The app is a native Android project (Kotlin + Jetpack Compose) in the `Android/` folder and builds with the Gradle wrapper — no Android Studio required:
+
+```bash
+cd Android
+./gradlew :app:assembleDebug        # build the APK
+./gradlew :app:testDebugUnitTest    # run the unit tests
+```
+
+Requirements: JDK 17 and the Android SDK (path configured in `Android/local.properties`).
+The debug APK is written to `Android/app/build/outputs/apk/debug/app-debug.apk`.

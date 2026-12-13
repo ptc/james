@@ -1,4 +1,68 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">James</string>
+
+    <!-- Header / Aktionen -->
+    <string name="cd_scan">Start scan</string>
+    <string name="cd_settings">Settings</string>
+    <string name="scanning">Scanning…</string>
+    <string name="permission_missing">“All files access” is missing — grant it in Settings.</string>
+
+    <!-- Run / Bottom-Bar -->
+    <string name="run_button">Run: move files</string>
+    <string name="running">Running…</string>
+    <string name="run_confirm_title">Move files?</string>
+    <plurals name="run_confirm_files">
+        <item quantity="one">%d file will be moved into the assigned folders and get a date prefix (yyyy-MM-dd).</item>
+        <item quantity="other">%d files will be moved into the assigned folders and get a date prefix (yyyy-MM-dd).</item>
+    </plurals>
+    <string name="run_confirm_move">Move</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- Neuer Ordner -->
+    <string name="new_folder_title">New folder</string>
+    <string name="folder_name_label">Folder name</string>
+    <string name="create">Create</string>
+
+    <!-- Ordner-Browser -->
+    <string name="root_browser_title">Choose root folder</string>
+    <string name="target_browser_title">Choose target folder</string>
+    <string name="use_as_root">Use as root</string>
+    <string name="use_as_target">Use as target</string>
+    <string name="up_one_level">.. (up one level)</string>
+
+    <!-- Chips -->
+    <string name="chips_hint">Extensions – long-press a chip and drag it onto a folder:</string>
+    <string name="no_extension_chip">(none)</string>
+    <string name="no_extension_ghost">(no extension)</string>
+    <string name="cd_assigned">assigned</string>
+
+    <!-- Ordnerliste -->
+    <string name="targets_title">Target folders</string>
+    <string name="other_folder">Other folder…</string>
+    <string name="new_folder">New folder</string>
+    <string name="no_folders">No folders yet – use “New folder” or “Other folder…”.</string>
+    <plurals name="file_count">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
+    <string name="cd_remove_extension">Remove extension from folder</string>
+
+    <!-- Einstellungen -->
+    <string name="settings_title">Settings</string>
+    <string name="root_folder_label">Root folder</string>
+    <string name="root_default">(default: Download)</string>
+    <string name="change_root">Change root folder…</string>
+    <string name="permission_missing_short">“All files access” is missing.</string>
+    <string name="grant_permission">Grant permission</string>
+    <string name="permission_active">“All files access” is active.</string>
+    <string name="done">Done</string>
+
+    <!-- ViewModel-Meldungen -->
+    <string name="scan_failed">Scan failed: %1$s</string>
+    <string name="run_failed">Run failed: %1$s</string>
+    <plurals name="run_done">
+        <item quantity="one">Done: %d file moved.</item>
+        <item quantity="other">Done: %d files moved.</item>
+    </plurals>
 </resources>

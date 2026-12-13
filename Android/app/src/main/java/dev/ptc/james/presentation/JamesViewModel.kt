@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.Environment
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import dev.ptc.james.R
 import dev.ptc.james.data.fs.FileSystemBrowser
 import dev.ptc.james.data.fs.FileSystemMover
 import dev.ptc.james.data.fs.FileSystemScanner
@@ -204,7 +205,7 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
                 }
             } catch (e: Exception) {
                 _state.update {
-                    it.copy(scanning = false, message = "Scan fehlgeschlagen: ${e.message ?: e.javaClass.simpleName}")
+                    it.copy(scanning = false, message = getApplication<Application>().getString(R.string.scan_failed, e.message ?: e.javaClass.simpleName))
                 }
             }
         }
@@ -318,12 +319,12 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
                     moved += moves.size
                 }
                 _state.update {
-                    it.copy(running = false, message = "Fertig: $moved Datei(en) verschoben.")
+                    it.copy(running = false, message = getApplication<Application>().resources.getQuantityString(R.plurals.run_done, moved, moved))
                 }
                 scan() // Übersicht aktualisieren
             } catch (e: Exception) {
                 _state.update {
-                    it.copy(running = false, message = "Run fehlgeschlagen: ${e.message ?: e.javaClass.simpleName}")
+                    it.copy(running = false, message = getApplication<Application>().getString(R.string.run_failed, e.message ?: e.javaClass.simpleName))
                 }
             }
         }

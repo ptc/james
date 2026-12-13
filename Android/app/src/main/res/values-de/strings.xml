@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">James</string>
+
+    <!-- Header / Aktionen -->
+    <string name="cd_scan">Scan starten</string>
+    <string name="cd_settings">Einstellungen</string>
+    <string name="scanning">Scanne…</string>
+    <string name="permission_missing">„Zugriff auf alle Dateien“ fehlt – in den Einstellungen erteilen.</string>
+
+    <!-- Run / Bottom-Bar -->
+    <string name="run_button">Run: Dateien verschieben</string>
+    <string name="running">Läuft…</string>
+    <string name="run_confirm_title">Dateien verschieben?</string>
+    <plurals name="run_confirm_files">
+        <item quantity="one">%d Datei wird in die zugewiesenen Ordner verschoben und erhält ein Datums-Präfix (yyyy-MM-dd).</item>
+        <item quantity="other">%d Dateien werden in die zugewiesenen Ordner verschoben und erhalten ein Datums-Präfix (yyyy-MM-dd).</item>
+    </plurals>
+    <string name="run_confirm_move">Verschieben</string>
+    <string name="cancel">Abbrechen</string>
+
+    <!-- Neuer Ordner -->
+    <string name="new_folder_title">Neuer Ordner</string>
+    <string name="folder_name_label">Ordnername</string>
+    <string name="create">Anlegen</string>
+
+    <!-- Ordner-Browser -->
+    <string name="root_browser_title">Root-Ordner wählen</string>
+    <string name="target_browser_title">Zielordner wählen</string>
+    <string name="use_as_root">Als Root verwenden</string>
+    <string name="use_as_target">Als Ziel verwenden</string>
+    <string name="up_one_level">.. (eine Ebene hoch)</string>
+
+    <!-- Chips -->
+    <string name="chips_hint">Endungen – per Langdruck auf einen Ordner ziehen:</string>
+    <string name="no_extension_chip">(ohne)</string>
+    <string name="no_extension_ghost">(ohne Endung)</string>
+    <string name="cd_assigned">zugewiesen</string>
+
+    <!-- Ordnerliste -->
+    <string name="targets_title">Zielordner</string>
+    <string name="other_folder">Anderer Ordner…</string>
+    <string name="new_folder">Neuer Ordner</string>
+    <string name="no_folders">Noch keine Ordner – „Neuer Ordner“ oder „Anderer Ordner…“.</string>
+    <plurals name="file_count">
+        <item quantity="one">%d Datei</item>
+        <item quantity="other">%d Dateien</item>
+    </plurals>
+    <string name="cd_remove_extension">Endung aus Ordner entfernen</string>
+
+    <!-- Einstellungen -->
+    <string name="settings_title">Einstellungen</string>
+    <string name="root_folder_label">Root-Ordner</string>
+    <string name="root_default">(Default: Download)</string>
+    <string name="change_root">Root-Ordner ändern…</string>
+    <string name="permission_missing_short">„Zugriff auf alle Dateien“ fehlt.</string>
+    <string name="grant_permission">Berechtigung erteilen</string>
+    <string name="permission_active">„Zugriff auf alle Dateien“ ist aktiv.</string>
+    <string name="done">Fertig</string>
+
+    <!-- ViewModel-Meldungen -->
+    <string name="scan_failed">Scan fehlgeschlagen: %1$s</string>
+    <string name="run_failed">Run fehlgeschlagen: %1$s</string>
+    <plurals name="run_done">
+        <item quantity="one">Fertig: %d Datei verschoben.</item>
+        <item quantity="other">Fertig: %d Dateien verschoben.</item>
+    </plurals>
+</resources>
