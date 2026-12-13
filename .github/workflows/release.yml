@@ -1,0 +1,53 @@
+name: Release-Build
+
+# Tag mit Versionsnummer pushen, z. B.:  git tag v1.2.0 && git push origin v1.2.0
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write # nötig, um ein GitHub-Release anzulegen
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repo auschecken
+        uses: actions/checkout@v4
+
+      - name: JDK 17 einrichten
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK einrichten
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+
+      - name: Gradle-Cache aktivieren
+        uses: actions/cache@v4
+        with:
+          path: |
+            Android/.gradle-home
+            ~/.gradle/caches
+          key: gradle-${{ runner.os }}-${{ hashFiles('Android/gradle/wrapper/gradle-wrapper.properties', 'Android/app/build.gradle.kts') }}
+
+      - name: SDK-Pfad für Gradle setzen (local.properties ist gitignored)
+        run: echo "sdk.dir=${ANDROID_HOME}" > Android/local.properties
+
+      - name: Release-APK bauen (Tag als Versionsname)
+        working-directory: Android
+        run: ./gradlew :app:assembleRelease --no-daemon -PversionName=${{ github.ref_name }}
+
+      - name: APK mit Tag-Namen versehen
+        run: cp Android/app/build/outputs/apk/release/app-release-unsigned.apk james-${{ github.ref_name }}-unsigned.apk
+
+      - name: GitHub-Release anlegen und APK anhängen
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: James ${{ github.ref_name }}
+          files: james-${{ github.ref_name }}-unsigned.apk
