@@ -1,0 +1,45 @@
+# Umsetzungsplan: James (Android-App zum Aufräumen von Ordnern)
+
+## Projektziel
+„James" ist eine native Android-App (Smartphones und Tablets), die hilft, Ordner wie z. B. den Download-Ordner aufzuräumen: Dateien werden anhand ihrer Endungen gruppiert, Endungs-Gruppen können Ordnern zugewiesen werden, und auf „Run" werden die Dateien in die Zielordner verschoben (mit Counter-Suffix bei Namenskonflikten).
+
+## Tech-Stack (Annahme, siehe Offene Fragen)
+- **Sprache:** Kotlin
+- **UI:** Jetpack Compose mit Material 3 (Farben, Komponenten, Design-Richtlinien gemäß Material Design)
+- **Architektur:** MVVM (ViewModel + StateFlow), Clean-Architecture-Schichten: data / domain / presentation
+- **Persistenz:** DataStore (Preferences) für den Root-Ordner und die Chip→Ordner-Zuweisungen
+- **Dateizugriff:** Storage Access Framework (SAF) via `ActivityResultContracts.OpenDocumentTree` — damit funktioniert die App ohne Broad-Storage-Rechte auch unter Android 11+
+- **Min SDK:** 26 (Android 8.0), Target SDK: aktuellstes Release
+- **Tests:** JUnit 5 + MockK (Unit-Tests), Compose UI-Tests für Screens
+
+## Feature-/Schritt-Tabelle
+
+| # | Feature / Schritt | Beschreibung | Status |
+|---|-------------------|--------------|--------|
+| 1 | Projekt-Setup | Gradle-Projekt (Kotlin, Compose, Material 3, DataStore, Test-Abhängigkeiten), Package-Struktur, CI-lose Basis | Offen |
+| 2 | Domain-Modell | Reine Kotlin-Modelle: `FileEntry`, `ExtensionGroup`, `FolderAssignment` | Offen |
+| 3 | Datei-Scan (Domain + Data) | Scannt Dateinamen im Root-Ordner, sammelt Dateitypen nach Endung (Unit-getestet) | Offen |
+| 4 | Endungs-Chips | Ein Chip pro gefundener Endung (keine automatische Typ-Gruppierung/Kategorien); Gruppierung erfolgt manuell durch den Nutzer | Offen |
+| 5 | Persistenz der Zuweisungen | DataStore: Root-Ordner + Chip→Ordner-Mapping speichern/laden | Offen |
+| 6 | UI: Root-Ordner wählen | Default = Download; Ordnerwahl via SAF DocumentTree | Offen |
+| 7 | UI: Chip-Übersicht | Übersicht der Endungs-Gruppen als Material-3-Chips | Offen |
+| 8 | UI: Chip → Ordner zuweisen | Multi-Select mehrerer Endungs-Chips, gemeinsame n:1-Zuweisung zu einem Zielordner | Offen |
+| 9 | Run: Dateien verschieben | Verschiebt Dateien gemäß Zuweisung; bei Namenskonflikt Suffix `_1`, `_2`, … (Kollisionslogik unit-getestet) | Offen |
+| 10 | UI: Fortschritt & Ergebnis | Fortschrittsanzeige während des Runs, Abschlussmeldung | Offen |
+
+## Teststrategie (testgetrieben)
+- Jede Domain-Logik (Scan, Gruppierung, Konflikt-Counter) erhält zuerst Unit-Tests, dann Implementierung (Red → Green).
+- Compose-UI-Tests für die Kernflüsse (Ordner wählen, Chips anzeigen, zuweisen, Run starten).
+- Keine Dateisystem-Operationen in Unit-Tests; Datei-Repo wird gemockt bzw. über ein Interface abstrahiert.
+
+## Offene Fragen (vor Implementierungsstart zu klären)
+1. Native Kotlin/Compose ist gesetzt — oder soll es z. B. Flutter/Kotlin Multiplatform sein?
+    2. Antwort: Keine Multiplatform
+2. Sollen die Endungs-Gruppen (MP3+MP4+FLAC+OPUS etc.) hart kodiert oder vom Nutzer editierbar sein?
+    3. Übliche Endungen werden aus dem vorhandenen Dateinamen erzeugt. Man kann aber auch selbst weche erstellen.
+3. Sollen Unterordner des Root-Ordners rekursiv durchsucht oder nur die oberste Ebene gescannt werden?
+    4. Antwort: ja rekursiv aber nicht in den Ordner, die einem Suffix zugewiesen sind. 
+4. Sollen beim Run auch Dateien ohne zugewiesenen Chip im Root-Ordner liegen bleiben (Default-Verhalten)? Antwort: ja, sie bleiben da.
+
+## Klärungen (nachträglich präzisiert)
+- Zu Frage 2: Es gibt **keine** automatischen Kategorien (z. B. kein „Audio“-Chip für mp3/flac/opus). Es wird pro gefundener Endung ein eigener Chip angezeigt. Eine „Gruppierung“ entsteht ausschließlich manuell: Der Nutzer wählt mehrere Endungs-Chips per Multi-Select aus und weist sie gemeinsam einem Ordner zu (n:1).
