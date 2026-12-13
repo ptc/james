@@ -83,6 +83,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -380,12 +381,28 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                     } else {
                         // --- Telefon: eine scrollbare Liste; nur die Chip-Zeile ist sticky ---
                         // Am Listenanfang (nach dem Laden) Chips vollständig umbrechend.
-                        // Einklappen erst, wenn das oberste Ordner-Element den oberen
-                        // Listenrand erreicht – über dessen reale Position (nicht über
-                        // den Scroll-Offset, der bei stickyHeadern unzuverlässig ist).
+                        // Ein-/Ausklappen über die reale Position des obersten Ordner-Elements
+                        // (nicht über den Scroll-Offset, der bei stickyHeadern unzuverlässig ist),
+                        // mit Hysterese: einklappen, sobald der Ordnerkopf die Höhe der
+                        // kompakten Chip-Zeile erreicht; erst wieder ausklappen, wenn er die
+                        // volle ausgeklappte Höhe unterschreitet.
+                        var chipsCompact by remember { mutableStateOf(false) }
+                        var chipsHeaderExpanded by remember { mutableStateOf(0f) }
+                        var chipsHeaderCompact by remember { mutableStateOf(0f) }
                         var foldersHeadTop by remember { mutableStateOf<Float?>(null) }
-                        val chipsCompact = foldersHeadTop != null && listBounds != null &&
-                            foldersHeadTop!! <= listBounds!!.top + 1f
+                        val density = LocalDensity.current
+                        LaunchedEffect(foldersHeadTop, listBounds) {
+                            val head = foldersHeadTop
+                            val top = listBounds?.top
+                            if (head != null && top != null) {
+                                val compactH = if (chipsHeaderCompact > 0f) chipsHeaderCompact else with(density) { 56.dp.toPx() }
+                                if (!chipsCompact && head <= top + compactH) {
+                                    chipsCompact = true
+                                } else if (chipsCompact && chipsHeaderExpanded > 0f && head > top + chipsHeaderExpanded) {
+                                    chipsCompact = false
+                                }
+                            }
+                        }
                         LazyColumn(
                             state = listScrollState,
                             modifier = Modifier
@@ -403,7 +420,12 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                                             .background(MaterialTheme.colorScheme.surface)
                                             .padding(vertical = 8.dp)
                                             // weiches Ein-/Ausklappen statt abruptem Wechsel
-                                            .animateContentSize(),
+                                            .animateContentSize()
+                                            // beide Header-Höhen für die Hysterese-Schwellen merken
+                                            .onGloballyPositioned {
+                                                val h = it.size.height.toFloat()
+                                                if (chipsCompact) chipsHeaderCompact = h else chipsHeaderExpanded = h
+                                            },
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         ChipsContent(
