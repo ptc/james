@@ -315,21 +315,25 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                 val isTablet = maxWidth >= TABLET_MIN_WIDTH
                 Column(modifier = Modifier.fillMaxSize()) {
                     // --- Oben: Berechtigung + Scan (volle Breite) ---
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        if (!state.hasAllFilesAccess) {
-                            Text(
-                                text = "„Zugriff auf alle Dateien“ fehlt – in den Einstellungen erteilen.",
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        }
-                        if (state.scanning) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                CircularProgressIndicator(modifier = Modifier.size(20.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Scanne…", style = MaterialTheme.typography.bodySmall)
+                    // Block nur rendern, wenn etwas zu zeigen ist – sonst klafft
+                    // ein leerer Abstand zwischen App-Header und Chip-Zeile.
+                    if (!state.hasAllFilesAccess || state.scanning) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            if (!state.hasAllFilesAccess) {
+                                Text(
+                                    text = "„Zugriff auf alle Dateien“ fehlt – in den Einstellungen erteilen.",
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                            if (state.scanning) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Scanne…", style = MaterialTheme.typography.bodySmall)
+                                }
                             }
                         }
                     }
@@ -376,10 +380,13 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                         }
                     } else {
                         // --- Telefon: eine scrollbare Liste; nur die Chip-Zeile ist sticky ---
-                        // Am Listenanfang (nach dem Laden) Chips vollständig umbrechend,
-                        // beim Scrollen kompakt (eine Zeile) und oben haftend.
-                        val chipsCompact = listScrollState.firstVisibleItemIndex > 0 ||
-                            listScrollState.firstVisibleItemScrollOffset > 16
+                        // Am Listenanfang (nach dem Laden) Chips vollständig umbrechend.
+                        // Einklappen erst, wenn das oberste Ordner-Element oben erreicht ist:
+                        // dafür die volle Höhe der ausgeklappten Chip-Zeile messen und als
+                        // Schwellenwert für den Scroll-Offset verwenden.
+                        var chipsFullHeight by remember { mutableStateOf(0f) }
+                        val chipsCompact = chipsFullHeight > 0f &&
+                            listScrollState.firstVisibleItemScrollOffset > chipsFullHeight
                         LazyColumn(
                             state = listScrollState,
                             modifier = Modifier
@@ -397,7 +404,11 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                                             .background(MaterialTheme.colorScheme.surface)
                                             .padding(vertical = 8.dp)
                                             // weiches Ein-/Ausklappen statt abruptem Wechsel
-                                            .animateContentSize(),
+                                            .animateContentSize()
+                                            // volle Höhe merken, solange die Zeile ausgeklappt ist
+                                            .onGloballyPositioned {
+                                                if (!chipsCompact) chipsFullHeight = it.size.height.toFloat()
+                                            },
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         ChipsContent(

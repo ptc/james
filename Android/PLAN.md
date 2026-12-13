@@ -46,6 +46,7 @@
 | 28 | Sticky kompakte Chip-Zeile (Telefon) + Header-Hintergrund | Telefon: eine gemeinsame scrollbare Liste, nur die Chip-Zeile ist sticky – am Listenanfang vollständig umbrechend, beim Scrollen kompakt (eine horizontal scrollbare Zeile); sticky Ordner-Header und Chip-Zeile mit eigenem Hintergrund (keine durchscheinenden Dateien); Dateizeilen nicht eingerückt | Erledigt (commit) |
 | 29 | Scan als Header-Symbol + Run-Bestätigung | „Scan starten“ als Refresh-Icon in der TopAppBar neben dem Einstellungs-Zahnrad (großer Button entfällt); vor dem Run erscheint ein Bestätigungsdialog mit Anzahl der betroffenen Dateien | Erledigt (commit) |
 | 30 | Chip-Zeile: Titel nur einmal, weiches Collapse | Titel „Endungen …“ erscheint nur einmal ( kommt aus ChipsContent); Ein-/Ausklappen der Chip-Zeile beim Scrollen animiert (animateContentSize) statt abrupt | Erledigt (commit) |
+| 31 | Verzögertes Collapse + kompakterer oberer Bereich | Chip-Zeile klappt erst ein, wenn das oberste Ordner-Element oben erreicht ist (Schwelle = gemessene volle Header-Höhe); leerer Info-Block (Berechtigung/Scan) wird nicht gerendert, wenn nichts anzuzeigen ist – kein Leerraum unter dem App-Header | Erledigt (commit) |
 
 ## Teststrategie (testgetrieben)
 - Jede Domain-Logik (Scan, Gruppierung, Konflikt-Counter) erhält zuerst Unit-Tests, dann Implementierung (Red → Green).
