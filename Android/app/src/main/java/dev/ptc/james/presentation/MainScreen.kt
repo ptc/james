@@ -429,26 +429,42 @@ private fun FolderDropTarget(
             }
             if (assignedExtensions.isNotEmpty()) {
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     assignedExtensions.sorted().forEach { ext ->
-                        val color = colorForExtension(ext)
-                        AssistChip(
-                            onClick = {},
-                            label = { Text(if (ext.isEmpty()) "(ohne Endung)" else ext) },
-                            leadingIcon = {
-                                Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
-                            },
-                            colors = AssistChipDefaults.assistChipColors(
-                                containerColor = color.copy(alpha = 0.25f),
-                                labelColor = color.copy(alpha = 0.95f),
-                                leadingIconContentColor = color
-                            )
-                        )
+                        SmallAssignedChip(extension = ext)
                     }
                 }
             }
+        }
+    }
+}
+
+/** Kompakter Suffix-Chip unter dem Ordnernamen (kleine Schrift, kompakt). */
+@Composable
+private fun SmallAssignedChip(extension: String) {
+    val color = colorForExtension(extension)
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = color.copy(alpha = 0.25f)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+        ) {
+            Icon(
+                Icons.Default.CheckCircle,
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.size(12.dp)
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = extension.ifEmpty { "(ohne)" },
+                style = MaterialTheme.typography.labelSmall,
+                color = color.copy(alpha = 0.95f)
+            )
         }
     }
 }
