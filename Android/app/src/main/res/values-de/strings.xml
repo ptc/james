@@ -17,6 +17,7 @@
         <item quantity="other">%d Dateien werden in die zugewiesenen Ordner verschoben und erhalten ein Datums-Präfix (yyyy-MM-dd).</item>
     </plurals>
     <string name="run_confirm_move">Verschieben</string>
+    <string name="run_confirm_risk">Nutzung auf eigene Gefahr — Dateien werden wirklich verschoben.</string>
     <string name="cancel">Abbrechen</string>
 
     <!-- Neuer Ordner -->

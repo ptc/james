@@ -279,7 +279,14 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
             onDismissRequest = { showRunConfirm = false },
             title = { Text(stringResource(R.string.run_confirm_title)) },
             text = {
-                Text(pluralStringResource(R.plurals.run_confirm_files, moveCount, moveCount))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(pluralStringResource(R.plurals.run_confirm_files, moveCount, moveCount))
+                    Text(
+                        stringResource(R.string.run_confirm_risk),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             },
             confirmButton = {
                 TextButton(onClick = {

@@ -17,6 +17,7 @@
         <item quantity="other">%d files will be moved into the assigned folders and get a date prefix (yyyy-MM-dd).</item>
     </plurals>
     <string name="run_confirm_move">Move</string>
+    <string name="run_confirm_risk">Use at your own risk — files are moved for real.</string>
     <string name="cancel">Cancel</string>
 
     <!-- Neuer Ordner -->
