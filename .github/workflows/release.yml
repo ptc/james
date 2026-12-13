@@ -40,7 +40,9 @@ jobs:
 
       - name: Release-APK bauen (Tag als Versionsname)
         working-directory: Android
-        run: ./gradlew :app:assembleRelease --no-daemon -PversionName=${{ github.ref_name }}
+        # -Dorg.gradle.java.home überschreibt den lokalen Mac-Pfad aus gradle.properties
+        # (CLI-Property hat Vorrang); setup-java setzt JAVA_HOME auf JDK 17.
+        run: ./gradlew :app:assembleRelease --no-daemon -PversionName=${{ github.ref_name }} -Dorg.gradle.java.home=$JAVA_HOME
 
       - name: APK mit Tag-Namen versehen
         run: cp Android/app/build/outputs/apk/release/app-release-unsigned.apk james-${{ github.ref_name }}-unsigned.apk
