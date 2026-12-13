@@ -1,0 +1,24 @@
+package dev.ptc.james.data.fs
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/**
+ * Dateisystem-Browser: listet Unterordner auf und legt neue Ordner an.
+ * Basis für die Ordner-Auswahl und die Drop-Ziele im Hauptbildschirm.
+ */
+class FileSystemBrowser {
+
+    /** Liefert die Unterordner eines Pfads (nur Verzeichnisse), alphabetisch sortiert. */
+    suspend fun listDirs(path: String): List<File> = withContext(Dispatchers.IO) {
+        File(path).listFiles()?.filter { it.isDirectory }?.sortedBy { it.name.lowercase() }
+            ?: emptyList()
+    }
+
+    /** Legt einen neuen Ordner an. Liefert den Pfad des neuen Ordners oder null bei Fehler. */
+    suspend fun createDir(parentPath: String, name: String): String? = withContext(Dispatchers.IO) {
+        val dir = File(parentPath, name)
+        if (dir.exists() || dir.mkdirs()) dir.absolutePath else null
+    }
+}

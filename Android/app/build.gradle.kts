@@ -42,7 +42,7 @@ android {
 
 dependencies {
     // --- UI: Jetpack Compose + Material 3 ---
-    val composeBom = platform("androidx.compose:compose-bom:2025.04.00")
+    val composeBom = platform("androidx.compose:compose-bom:2025.06.00")
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")

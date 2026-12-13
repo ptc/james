@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.Environment
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import dev.ptc.james.data.fs.FileSystemBrowser
 import dev.ptc.james.data.fs.FileSystemMover
 import dev.ptc.james.data.fs.FileSystemScanner
 import dev.ptc.james.data.prefs.AssignmentRepositoryImpl
@@ -29,6 +30,7 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
 
     private val scanner: FolderScanner = FileSystemScanner()
     private val mover = FileSystemMover()
+    private val browser = FileSystemBrowser()
     private val repository = AssignmentRepositoryImpl(application)
 
     /** Aktueller UI-State. */
@@ -38,6 +40,10 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
         val chips: List<ExtensionChip> = emptyList(),
         val selectedExtensions: Set<String> = emptySet(),
         val assignments: List<FolderAssignment> = emptyList(),
+        /** Unterordner des Root-Ordners (Drop-Ziele für die Chips). */
+        val rootFolders: List<String> = emptyList(),
+        /** Aktueller Pfad im Ordner-Browser (zum Auswählen des Root-Ordners). */
+        val browsePath: String? = null,
         val scanning: Boolean = false,
         val running: Boolean = false,
         val progressDone: Int = 0,
@@ -72,12 +78,71 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { it.copy(hasAllFilesAccess = Environment.isExternalStorageManager()) }
     }
 
-    /** Setzt den Root-Ordner (Pfad) und speichert ihn persistent. */
+    /** Setzt den Root-Ordner (Pfad), speichert ihn persistent und lädt die Unterordner. */
     fun setRootPath(path: String) {
         viewModelScope.launch {
             repository.setRootPath(path)
             _state.update { it.copy(rootPath = path, message = null) }
+            refreshRootFolders()
         }
+    }
+
+    /** Lädt die Unterordner des aktuellen Root-Ordners (Drop-Ziele). */
+    fun refreshRootFolders() {
+        val root = state.value.rootPath ?: return
+        viewModelScope.launch {
+            val dirs = browser.listDirs(root)
+            _state.update { it.copy(rootFolders = dirs.map { it.absolutePath }) }
+        }
+    }
+
+    // --- Ordner-Browser (Root-Auswahl ohne Textfeld) ---
+
+    /** Öffnet den Browser im internen Speicher. */
+    fun openRootBrowser() {
+        val start = state.value.rootPath ?: defaultRootPath()
+        viewModelScope.launch {
+            val dirs = browser.listDirs(start)
+            _state.update { it.copy(browsePath = start, rootFolders = dirs.map { it.absolutePath }) }
+        }
+    }
+
+    /** Navigiert im Browser in einen Unterordner. */
+    fun browseTo(path: String) {
+        viewModelScope.launch {
+            val dirs = browser.listDirs(path)
+            _state.update { it.copy(browsePath = path, rootFolders = dirs.map { it.absolutePath }) }
+        }
+    }
+
+    /** Navigiert im Browser eine Ebene hoch. */
+    fun browseUp() {
+        val current = state.value.browsePath ?: return
+        val parent = java.io.File(current).parentFile?.absolutePath ?: return
+        browseTo(parent)
+    }
+
+    /** Übernimmt den aktuell gebrowsten Ordner als Root. */
+    fun confirmBrowsedRoot() {
+        val path = state.value.browsePath ?: return
+        setRootPath(path)
+    }
+
+    /** Schließt den Browser. */
+    fun closeRootBrowser() {
+        _state.update { it.copy(browsePath = null) }
+        refreshRootFolders()
+    }
+
+    /** Legt im Root-Ordner einen neuen Unterordner an. */
+    fun createFolderInRoot(name: String): String? {
+        val root = state.value.rootPath ?: return null
+        var created: String? = null
+        viewModelScope.launch {
+            created = browser.createDir(root, name.trim())
+            refreshRootFolders()
+        }
+        return created
     }
 
     /** Scannt den Root-Ordner rekursiv und aktualisiert die Chip-Übersicht. */
@@ -106,6 +171,23 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
             val sel = it.selectedExtensions.toMutableSet()
             if (extension in sel) sel.remove(extension) else sel.add(extension)
             it.copy(selectedExtensions = sel)
+        }
+    }
+
+    /** Weist beliebige Endungen (z. B. per Drag & Drop) einem Zielordner zu. */
+    fun assignChipsToFolder(extensions: Set<String>, targetPath: String) {
+        if (extensions.isEmpty() || targetPath.isBlank()) return
+        viewModelScope.launch {
+            val current = repository.getAssignments().toMutableList()
+            val existingIndex = current.indexOfFirst { it.targetFolderPath == targetPath }
+            if (existingIndex >= 0) {
+                val merged = current[existingIndex].extensions + extensions
+                current[existingIndex] = current[existingIndex].copy(extensions = merged)
+            } else {
+                current += FolderAssignment(targetFolderPath = targetPath, extensions = extensions)
+            }
+            repository.setAssignments(current)
+            _state.update { it.copy(assignments = current) }
         }
     }
 

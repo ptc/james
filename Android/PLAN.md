@@ -28,6 +28,10 @@
 | 10 | UI: Fortschritt & Ergebnis | Fortschrittsbalken während des Runs, Abschlussmeldung | Erledigt (commit) |
 | 11 | Direktzugriff statt SAF-Picker | „Zugriff auf alle Dateien" (MANAGE_EXTERNAL_STORAGE) mit Berechtigungs-Button; Root default = Download ohne Picker; SAF-Code entfernt, Scanner/Mover auf java.io.File (mit echten FS-Unit-Tests) | Erledigt (commit) |
 | 12 | App-Icon | Eigenes Icon (lila Verlauf + „J"), alle Dichten, Generator-Skript unter .tools/make_icon.py | Erledigt (commit) |
+| 13 | Bunte Chips | Farbe pro Endung (deterministisch aus Hash, Material-Palette) | Erledigt (commit) |
+| 14 | Ordner-Auswahl ohne Textfeld | In-App-Ordnerbrowser (Liste, Navigation, „Diesen Ordner verwenden") statt Textfeld | Erledigt (commit) |
+| 15 | Drag & Drop Chips → Ordner | Chips per Drag auf Unterordner-Zeilen ziehen (eigene Pointer-Gesten, Ghost + Highlight + Hit-Test) | Erledigt (commit) |
+| 16 | Unterordner-Liste + neuer Ordner | Unterordner des Root als Drop-Ziele; „Neu"-Button legt Ordner im Root an | Erledigt (commit) |
 
 ## Teststrategie (testgetrieben)
 - Jede Domain-Logik (Scan, Gruppierung, Konflikt-Counter) erhält zuerst Unit-Tests, dann Implementierung (Red → Green).
