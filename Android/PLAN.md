@@ -19,8 +19,8 @@
 | 1 | Projekt-Setup | Gradle-Projekt (Kotlin, Compose, Material 3, DataStore, Test-Abhängigkeiten), Package-Struktur, CI-lose Basis | Erledigt (commit) |
 | 2 | Domain-Modell | Reine Kotlin-Modelle: `FileEntry`, `FolderAssignment` + Endungs-Logik (`fileExtension`, unit-getestet) | Erledigt (commit) |
 | 3 | Datei-Scan (Domain + Data) | SAF-Scanner (rekursiv, Zielordner ausgenommen) + Chip-Gruppierung nach Endung (Unit-getestet) | Erledigt (commit) |
-| 4 | Endungs-Chips | Ein Chip pro gefundener Endung (keine automatische Typ-Gruppierung/Kategorien); Gruppierung erfolgt manuell durch den Nutzer | Offen |
-| 5 | Persistenz der Zuweisungen | DataStore: Root-Ordner + Chip→Ordner-Mapping speichern/laden | Offen |
+| 4 | Endungs-Chips | Ein Chip pro gefundener Endung (keine automatische Typ-Gruppierung/Kategorien); Gruppierung erfolgt manuell durch den Nutzer | Erledigt (in Schritt 3 umgesetzt: `ExtensionChip` + `groupByExtension`) |
+| 5 | Persistenz der Zuweisungen | DataStore: Root-Ordner + Chip→Ordner-Mapping speichern/laden (Codec unit-getestet) | Erledigt (commit) |
 | 6 | UI: Root-Ordner wählen | Default = Download; Ordnerwahl via SAF DocumentTree | Offen |
 | 7 | UI: Chip-Übersicht | Übersicht der Endungs-Gruppen als Material-3-Chips | Offen |
 | 8 | UI: Chip → Ordner zuweisen | Multi-Select mehrerer Endungs-Chips, gemeinsame n:1-Zuweisung zu einem Zielordner | Offen |
