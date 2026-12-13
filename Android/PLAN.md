@@ -24,7 +24,7 @@
 | 6 | UI: Root-Ordner wählen | Default = Download; Ordnerwahl via SAF DocumentTree | Offen |
 | 7 | UI: Chip-Übersicht | Übersicht der Endungs-Gruppen als Material-3-Chips | Offen |
 | 8 | UI: Chip → Ordner zuweisen | Multi-Select mehrerer Endungs-Chips, gemeinsame n:1-Zuweisung zu einem Zielordner | Offen |
-| 9 | Run: Dateien verschieben | Verschiebt Dateien gemäß Zuweisung; bei Namenskonflikt Suffix `_1`, `_2`, … (Kollisionslogik unit-getestet) | Offen |
+| 9 | Run: Dateien verschieben | Planer mit Counter-Suffix `_1`, `_2` (unit-getestet) + SAF-Ausführung (kopieren & Quelle löschen) | Erledigt (commit) |
 | 10 | UI: Fortschritt & Ergebnis | Fortschrittsanzeige während des Runs, Abschlussmeldung | Offen |
 
 ## Teststrategie (testgetrieben)
