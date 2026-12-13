@@ -33,7 +33,8 @@ class FileSystemScanner : FolderScanner {
             } else {
                 out += FileEntry(
                     relativePath = relativeDir + child.name,
-                    extension = child.name.fileExtension()
+                    extension = child.name.fileExtension(),
+                    createdDate = child.readCreatedDateIso()
                 )
             }
         }

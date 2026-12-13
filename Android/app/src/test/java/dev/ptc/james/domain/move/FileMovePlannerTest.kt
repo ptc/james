@@ -60,6 +60,33 @@ class FileMovePlannerTest {
     }
 
     @Test
+    fun `Erstellungsdatum wird als Praefix vorangestellt`() {
+        val moves = planMoves(
+            listOf(FileEntry("a/foto.jpg", "jpg", createdDate = "2024-05-01")),
+            existingTargetNames = emptySet()
+        )
+        assertEquals(listOf(PlannedMove("a/foto.jpg", "2024-05-01_foto.jpg")), moves)
+    }
+
+    @Test
+    fun `Praefix plus Konflikt zaehlt den Counter nach dem Praefix`() {
+        val moves = planMoves(
+            listOf(FileEntry("foto.jpg", "jpg", createdDate = "2024-05-01")),
+            existingTargetNames = setOf("2024-05-01_foto.jpg")
+        )
+        assertEquals(listOf(PlannedMove("foto.jpg", "2024-05-01_foto_1.jpg")), moves)
+    }
+
+    @Test
+    fun `Datei ohne Datum behaelt alten Namen`() {
+        val moves = planMoves(
+            listOf(FileEntry("foto.jpg", "jpg")),
+            existingTargetNames = emptySet()
+        )
+        assertEquals(listOf(PlannedMove("foto.jpg", "foto.jpg")), moves)
+    }
+
+    @Test
     fun `filesForAssignment filtert nur zugewiesene Endungen`() {
         val files = listOf(
             FileEntry("a.mp3", "mp3"),
