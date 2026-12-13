@@ -21,4 +21,9 @@ class FileSystemBrowser {
         val dir = File(parentPath, name)
         if (dir.exists() || dir.mkdirs()) dir.absolutePath else null
     }
+
+    /** Zählt die direkt in einem Ordner liegenden Dateien (nicht rekursiv). */
+    suspend fun countFiles(path: String): Int = withContext(Dispatchers.IO) {
+        File(path).listFiles()?.count { it.isFile } ?: 0
+    }
 }

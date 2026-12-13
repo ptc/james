@@ -47,6 +47,8 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
         val rootFolders: List<String> = emptyList(),
         /** Zusätzlich ausgewählte Zielordner außerhalb des Root (Drop-Ziele). */
         val extraTargetFolders: List<String> = emptyList(),
+        /** Anzahl der Dateien pro Ordner (für die Anzeige in der Ordnerliste). */
+        val folderFileCounts: Map<String, Int> = emptyMap(),
         /** Aktueller Pfad im Ordner-Browser; null = Browser geschlossen. */
         val browsePath: String? = null,
         val browseMode: BrowseMode = BrowseMode.ROOT,
@@ -95,12 +97,13 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Lädt die Unterordner des aktuellen Root-Ordners (Drop-Ziele). */
+    /** Lädt die Unterordner des aktuellen Root-Ordners (Drop-Ziele) inkl. Dateizahl pro Ordner. */
     fun refreshRootFolders() {
         val root = state.value.rootPath ?: return
         viewModelScope.launch {
-            val dirs = browser.listDirs(root)
-            _state.update { it.copy(rootFolders = dirs.map { it.absolutePath }) }
+            val dirs = browser.listDirs(root).map { it.absolutePath }
+            val counts = (dirs + state.value.extraTargetFolders).associateWith { browser.countFiles(it) }
+            _state.update { it.copy(rootFolders = dirs, folderFileCounts = counts) }
         }
     }
 
@@ -160,6 +163,7 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
                     browsePath = null
                 )
             }
+            refreshRootFolders()
         }
     }
 

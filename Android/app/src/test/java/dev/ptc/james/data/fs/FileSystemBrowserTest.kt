@@ -40,4 +40,16 @@ class FileSystemBrowserTest {
         // erneutes Anlegen schlägt nicht fehl (Ordner existiert bereits)
         assertEquals(path, browser.createDir(root.absolutePath, "Neu"))
     }
+
+    @Test
+    fun `countFiles zaehlt nur direkt enthaltene Dateien`() = runBlocking {
+        val root = temp.newFolder("root")
+        File(root, "a.txt").writeText("x")
+        File(root, "b.jpg").writeText("x")
+        File(root, "sub").mkdir()
+        File(root, "sub/c.txt").writeText("x") // rekursiv nicht mitzählen
+
+        assertEquals(2, browser.countFiles(root.absolutePath))
+        assertEquals(1, browser.countFiles(File(root, "sub").absolutePath))
+    }
 }

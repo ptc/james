@@ -114,14 +114,15 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
             val bounds = contentBounds
             if (bounds != null) {
                 val edge = AUTOSCROLL_EDGE_DP * context.resources.displayMetrics.density
-                val maxSpeed = 14f // px pro 16-ms-Tick bei voller Eindringtiefe
+                val maxSpeed = 22f // px pro 16-ms-Tick bei voller Eindringtiefe
                 val intensity = when {
                     d.position.y < bounds.top + edge -> ((bounds.top + edge - d.position.y) / edge).coerceIn(0f, 1f)
                     d.position.y > bounds.bottom - edge -> ((d.position.y - (bounds.bottom - edge)) / edge).coerceIn(0f, 1f)
                     else -> 0f
                 }
                 if (intensity > 0f) {
-                    val speed = intensity * intensity * maxSpeed
+                    // kubische Kennlinie: außen langsam, innen deutlich schneller
+                    val speed = intensity * intensity * intensity * maxSpeed
                     if (d.position.y < bounds.top + edge) scrollState.scrollBy(-speed) else scrollState.scrollBy(speed)
                 }
             }
@@ -318,6 +319,7 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                 allTargets.forEach { folderPath ->
                     FolderDropTarget(
                         folderPath = folderPath,
+                        fileCount = state.folderFileCounts[folderPath],
                         assignedExtensions = assignedByFolder[folderPath].orEmpty(),
                         highlighted = drag != null && folderBounds[folderPath]?.contains(drag!!.position) == true,
                         onBounds = { folderBounds[folderPath] = it },
@@ -401,6 +403,7 @@ private fun DraggableChip(
 @Composable
 private fun FolderDropTarget(
     folderPath: String,
+    fileCount: Int?,
     assignedExtensions: Set<String>,
     highlighted: Boolean,
     onBounds: (Rect) -> Unit,
@@ -428,6 +431,21 @@ private fun FolderDropTarget(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
+                // Datei-Anzahl als dezentes Badge
+                if (fileCount != null) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer
+                    ) {
+                        Text(
+                            text = if (fileCount == 1) "1 Datei" else "$fileCount Dateien",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(4.dp))
+                }
                 if (assignedExtensions.isNotEmpty()) {
                     IconButton(onClick = onRemoveAssignment) {
                         Icon(Icons.Default.Delete, contentDescription = "Zuweisung entfernen")

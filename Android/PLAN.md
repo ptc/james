@@ -39,6 +39,7 @@
 | 21 | Datums-Präfix beim Verschieben | Zieldateien erhalten „yyyy-MM-dd_“ vom Erstellungsdatum (NIO creationTime, Fallback lastModified); Konflikt-Counter Dahinter: „2024-05-01_foto_1.jpg“ | Erledigt (commit) |
 | 22 | Zuweisungs-Darstellung | Jede Zuweisung als Karte: Ordnername + Pfad, darunter die Suffixe als bunte Chips (Farbe wie Endungs-Chip) mit Check-Icon | Erledigt (commit) |
 | 23 | Einkommunen-Layout | Oben Endungs-Chips volle Breite, darunter Ordnerliste volle Breite mit zugewiesenen Suffix-Chips in der Zeile unter dem Ordnernamen; Auto-Scroll am Bildschirmrand beim Drag | Erledigt (commit) |
+| 24 | Datei-Anzahl pro Ordner + gestaffelter Scroll | Ordnerzeile zeigt Datei-Anzahl als Badge („12 Dateien“); Auto-Scroll mit kubischer Geschwindigkeitskennlinie | Erledigt (commit) |
 
 ## Teststrategie (testgetrieben)
 - Jede Domain-Logik (Scan, Gruppierung, Konflikt-Counter) erhält zuerst Unit-Tests, dann Implementierung (Red → Green).
