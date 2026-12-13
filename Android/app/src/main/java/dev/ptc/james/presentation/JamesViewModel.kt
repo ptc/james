@@ -77,11 +77,17 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
         val root = state.value.rootUri ?: return
         viewModelScope.launch {
             _state.update { it.copy(scanning = true, message = null) }
-            // Zielordner der Zuweisungen werden beim Scan ausgespart
-            val skipDirs = state.value.assignments.map { treeUriToDocumentUri(it.targetFolderUri) }.toSet()
-            lastScannedFiles = scanner.scan(root, skipDirs)
-            _state.update {
-                it.copy(chips = groupByExtension(lastScannedFiles), scanning = false)
+            try {
+                // Zielordner der Zuweisungen werden beim Scan ausgespart
+                val skipDirs = state.value.assignments.map { treeUriToDocumentUri(it.targetFolderUri) }.toSet()
+                lastScannedFiles = scanner.scan(root, skipDirs)
+                _state.update {
+                    it.copy(chips = groupByExtension(lastScannedFiles), scanning = false)
+                }
+            } catch (e: Exception) {
+                _state.update {
+                    it.copy(scanning = false, message = "Scan fehlgeschlagen: ${e.message ?: e.javaClass.simpleName}")
+                }
             }
         }
     }
@@ -131,22 +137,28 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
         val root = state.value.rootUri ?: return
         viewModelScope.launch {
             _state.update { it.copy(running = true, message = null, progressDone = 0, progressTotal = 0) }
-            var moved = 0
-            for (assignment in state.value.assignments) {
-                val relevant = filesForAssignment(lastScannedFiles, assignment)
-                if (relevant.isEmpty()) continue
-                val existing = targetFolder.listChildNames(assignment.targetFolderUri)
-                val moves = planMoves(relevant, existing)
-                _state.update { it.copy(progressTotal = it.progressTotal + moves.size) }
-                mover.moveAll(root, assignment.targetFolderUri, moves) { done, _ ->
-                    _state.update { it.copy(progressDone = it.progressDone + 1) }
+            try {
+                var moved = 0
+                for (assignment in state.value.assignments) {
+                    val relevant = filesForAssignment(lastScannedFiles, assignment)
+                    if (relevant.isEmpty()) continue
+                    val existing = targetFolder.listChildNames(assignment.targetFolderUri)
+                    val moves = planMoves(relevant, existing)
+                    _state.update { it.copy(progressTotal = it.progressTotal + moves.size) }
+                    mover.moveAll(root, assignment.targetFolderUri, moves) { _, _ ->
+                        _state.update { it.copy(progressDone = it.progressDone + 1) }
+                    }
+                    moved += moves.size
                 }
-                moved += moves.size
+                _state.update {
+                    it.copy(running = false, message = "Fertig: $moved Datei(en) verschoben.")
+                }
+                scan() // Übersicht aktualisieren
+            } catch (e: Exception) {
+                _state.update {
+                    it.copy(running = false, message = "Run fehlgeschlagen: ${e.message ?: e.javaClass.simpleName}")
+                }
             }
-            _state.update {
-                it.copy(running = false, message = "Fertig: $moved Datei(en) verschoben.")
-            }
-            scan() // Übersicht aktualisieren
         }
     }
 }

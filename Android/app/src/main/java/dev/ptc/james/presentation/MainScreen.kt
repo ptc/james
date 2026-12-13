@@ -2,8 +2,6 @@ package dev.ptc.james.presentation
 
 import android.content.Intent
 import android.net.Uri
-import android.os.Environment
-import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -53,15 +51,17 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
 
-    // SAF-Picker: initial wird der Download-Ordner vorgeschlagen (Default-Root)
-    val downloadDocUri = DocumentsContract.buildDocumentUri(
-        "com.android.externalstorage.documents",
-        "primary:" + Environment.DIRECTORY_DOWNLOADS
-    )
-
+    // SAF-Picker: wird OHNE initiale URI gestartet. Eine harte Voreinstellung auf den
+    // Download-Ordner (EXTRA_INITIAL_URI) blockiert auf manchen Android-Versionen die
+    // Auswahl genau dieses Ordners („zum Schutz deiner Daten … anderen Ordner wählen“).
+    // Default-Verhalten bleibt: Der Nutzer navigiert im Picker selbst zu „Download“.
     fun persistPermission(uri: Uri) {
         val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-        context.contentResolver.takePersistableUriPermission(uri, flags)
+        try {
+            context.contentResolver.takePersistableUriPermission(uri, flags)
+        } catch (_: SecurityException) {
+            // Manche Geräte liefern keine persistierbare Berechtigung – dann ohne Persistenz weiter
+        }
     }
 
     val rootPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -95,7 +95,7 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f)
                 )
-                OutlinedButton(onClick = { rootPicker.launch(downloadDocUri) }) {
+                OutlinedButton(onClick = { rootPicker.launch(null) }) {
                     Text("Ordner wählen")
                 }
             }
