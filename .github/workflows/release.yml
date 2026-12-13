@@ -38,18 +38,34 @@ jobs:
       - name: SDK-Pfad für Gradle setzen (local.properties ist gitignored)
         run: echo "sdk.dir=${ANDROID_HOME:-$ANDROID_SDK_ROOT}" > Android/local.properties
 
-      - name: Release-APK bauen (Tag als Versionsname)
+      # Keystore aus GitHub-Secret (base64) laden – ohne Secret bleibt die APK unsigned
+      # und ist auf dem Gerät nicht installierbar.
+      - name: Keystore aus Secret wiederherstellen
+        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > Android/release.jks
+
+      - name: Release-APK bauen und signieren (Tag als Versionsname)
         working-directory: Android
         # -Dorg.gradle.java.home überschreibt den lokalen Mac-Pfad aus gradle.properties
         # (CLI-Property hat Vorrang); setup-java setzt JAVA_HOME auf JDK 17.
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/Android/release.jks
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew :app:assembleRelease --no-daemon -PversionName=${{ github.ref_name }} -Dorg.gradle.java.home=$JAVA_HOME
 
-      - name: APK mit Tag-Namen versehen
-        run: cp Android/app/build/outputs/apk/release/app-release-unsigned.apk james-${{ github.ref_name }}-unsigned.apk
+      - name: APK mit Tag-Namen versehen (signiert, sonst unsigned)
+        run: |
+          if [ -f Android/app/build/outputs/apk/release/app-release.apk ]; then
+            cp Android/app/build/outputs/apk/release/app-release.apk james-${{ github.ref_name }}.apk
+          else
+            cp Android/app/build/outputs/apk/release/app-release-unsigned.apk james-${{ github.ref_name }}-unsigned.apk
+          fi
 
       - name: GitHub-Release anlegen und APK anhängen
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
           name: James ${{ github.ref_name }}
-          files: james-${{ github.ref_name }}-unsigned.apk
+          files: james-${{ github.ref_name }}*.apk

@@ -1,4 +1,6 @@
 // App-Modul: Hier lebt die James-Anwendung.
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -20,6 +22,25 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Signing: lokal über Android/signing.properties (gitignored – Passwörter nie im Repo!),
+    // in CI über Umgebungsvariablen (GitHub-Secrets). Ohne Keystore bleibt der Release-Build
+    // unsigned (nicht installierbar).
+    val signingPropsFile = rootProject.file("signing.properties")
+    val signingProps = Properties().apply {
+        if (signingPropsFile.exists()) signingPropsFile.inputStream().use { load(it) }
+    }
+    signingConfigs {
+        create("release") {
+            val keystorePath = System.getenv("KEYSTORE_PATH") ?: signingProps.getProperty("storeFile")
+            if (keystorePath != null) {
+                storeFile = rootProject.file(keystorePath)
+                storePassword = System.getenv("STORE_PASSWORD") ?: signingProps.getProperty("storePassword")
+                keyAlias = System.getenv("KEY_ALIAS") ?: signingProps.getProperty("keyAlias")
+                keyPassword = System.getenv("KEY_PASSWORD") ?: signingProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -27,6 +48,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (System.getenv("KEYSTORE_PATH") != null || signingPropsFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
     compileOptions {

@@ -4,6 +4,9 @@
 build/
 app/build/
 local.properties
+*.jks
+*.keystore
+signing.properties
 *.iml
 .idea/
 .cxx/
