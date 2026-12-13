@@ -47,6 +47,10 @@
         <item quantity="other">%d files</item>
     </plurals>
     <string name="cd_remove_extension">Remove extension from folder</string>
+    <string name="open_in_file_manager">Open in file manager</string>
+    <string name="cd_open_external">Open folder in file manager</string>
+    <string name="cd_collapse">Collapse</string>
+    <string name="cd_expand">Expand</string>
 
     <!-- Einstellungen -->
     <string name="settings_title">Settings</string>

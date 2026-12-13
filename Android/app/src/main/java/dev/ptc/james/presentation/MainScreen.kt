@@ -1,6 +1,8 @@
 package dev.ptc.james.presentation
 
 import androidx.compose.animation.animateContentSize
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -41,6 +43,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
@@ -90,6 +93,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -103,6 +107,31 @@ import kotlin.math.roundToInt
 
 /** Aktiver Drag-Vorgang: gezogener Chip + aktuelle Finger-Position (global). */
 private data class ChipDrag(val extension: String, val position: Offset)
+
+/**
+ * Öffnet einen Ordner in einem externen Dateimanager. Nutzt FileProvider (content://),
+ * da file://-URIs ab targetSdk 24 an andere Apps nicht mehr weitergegeben werden dürfen.
+ */
+private fun openInFileManager(context: Context, path: String) {
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", File(path))
+    val intent = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(uri, "resource/folder")
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    try {
+        context.startActivity(Intent.createChooser(intent, context.getString(R.string.open_in_file_manager)))
+    } catch (e: ActivityNotFoundException) {
+        // Fallback: ohne MIME-Typ versuchen
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW).apply {
+                data = uri
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            })
+        } catch (_: ActivityNotFoundException) {
+            // kein Dateimanager installiert – nichts weiter tun
+        }
+    }
+}
 
 /** Rand (dp) am Listenrand, in dem beim Drag auto-gescrollt wird. */
 private const val AUTOSCROLL_EDGE_DP = 56f
@@ -372,6 +401,7 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                                 onBounds = { path, rect -> folderBounds[path] = rect },
                                 onListBounds = { listBounds = it },
                                 onToggleFolder = { viewModel.toggleFolderExpanded(it) },
+                                onOpenExternal = { path -> openInFileManager(context, path) },
                                 onOpenTargetBrowser = { viewModel.openTargetBrowser() },
                                 onNewFolder = { showNewFolderDialog = true },
                                 onRemoveExtension = { path, ext -> viewModel.removeExtensionFromAssignment(path, ext) }
@@ -474,6 +504,7 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                                 folderBounds = folderBounds,
                                 onBounds = { path, rect -> folderBounds[path] = rect },
                                 onToggleFolder = { viewModel.toggleFolderExpanded(it) },
+                                onOpenExternal = { path -> openInFileManager(context, path) },
                                 onRemoveExtension = { path, ext -> viewModel.removeExtensionFromAssignment(path, ext) }
                             )
                             if (state.message != null) {
@@ -556,6 +587,7 @@ private fun FoldersContent(
     onBounds: (String, Rect) -> Unit,
     onListBounds: (Rect) -> Unit,
     onToggleFolder: (String) -> Unit,
+    onOpenExternal: (String) -> Unit,
     onOpenTargetBrowser: () -> Unit,
     onNewFolder: () -> Unit,
     onRemoveExtension: (String, String) -> Unit
@@ -571,7 +603,7 @@ private fun FoldersContent(
                 .onGloballyPositioned { onListBounds(it.boundsInWindow()) },
             verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
-            foldersItems(state, allTargets, assignedByFolder, drag, folderBounds, onBounds, onToggleFolder, onRemoveExtension)
+            foldersItems(state, allTargets, assignedByFolder, drag, folderBounds, onBounds, onToggleFolder, onOpenExternal, onRemoveExtension)
         }
         if (state.message != null) {
             Text(state.message!!, style = MaterialTheme.typography.bodyMedium)
@@ -618,6 +650,7 @@ private fun LazyListScope.foldersItems(
     folderBounds: Map<String, Rect>,
     onBounds: (String, Rect) -> Unit,
     onToggleFolder: (String) -> Unit,
+    onOpenExternal: (String) -> Unit,
     onRemoveExtension: (String, String) -> Unit
 ) {
     allTargets.forEachIndexed { index, folderPath ->
@@ -633,6 +666,7 @@ private fun LazyListScope.foldersItems(
                     highlighted = drag != null && folderBounds[folderPath]?.contains(drag.position) == true,
                     onBounds = { onBounds(folderPath, it) },
                     onToggle = { onToggleFolder(folderPath) },
+                    onOpenExternal = { onOpenExternal(folderPath) },
                     onRemoveExtension = { ext -> onRemoveExtension(folderPath, ext) }
                 )
             }
@@ -656,6 +690,7 @@ private fun LazyListScope.foldersItems(
                     highlighted = drag != null && folderBounds[folderPath]?.contains(drag.position) == true,
                     onBounds = { onBounds(folderPath, it) },
                     onToggle = { onToggleFolder(folderPath) },
+                    onOpenExternal = { onOpenExternal(folderPath) },
                     onRemoveExtension = { ext -> onRemoveExtension(folderPath, ext) }
                 )
             }
@@ -721,6 +756,7 @@ private fun FolderHeader(
     highlighted: Boolean,
     onBounds: (Rect) -> Unit,
     onToggle: () -> Unit,
+    onOpenExternal: () -> Unit,
     onRemoveExtension: (String) -> Unit
 ) {
     Column(
@@ -757,9 +793,18 @@ private fun FolderHeader(
                 }
                 Spacer(modifier = Modifier.width(8.dp))
             }
+            // im Dateimanager öffnen (IconButton konsumiert den Klick – klappt nicht um)
+            IconButton(onClick = onOpenExternal, modifier = Modifier.size(24.dp)) {
+                Icon(
+                    Icons.Default.OpenInNew,
+                    contentDescription = stringResource(R.string.cd_open_external),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
             Icon(
                 imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                contentDescription = if (expanded) "Zuklappen" else "Aufklappen",
+                contentDescription = stringResource(if (expanded) R.string.cd_collapse else R.string.cd_expand),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

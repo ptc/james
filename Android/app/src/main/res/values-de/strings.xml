@@ -47,6 +47,10 @@
         <item quantity="other">%d Dateien</item>
     </plurals>
     <string name="cd_remove_extension">Endung aus Ordner entfernen</string>
+    <string name="open_in_file_manager">Im Dateimanager öffnen</string>
+    <string name="cd_open_external">Ordner im Dateimanager öffnen</string>
+    <string name="cd_collapse">Zuklappen</string>
+    <string name="cd_expand">Aufklappen</string>
 
     <!-- Einstellungen -->
     <string name="settings_title">Einstellungen</string>

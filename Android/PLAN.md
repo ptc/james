@@ -48,6 +48,7 @@
 | 30 | Chip-Zeile: Titel nur einmal, weiches Collapse | Titel „Endungen …“ erscheint nur einmal ( kommt aus ChipsContent); Ein-/Ausklappen der Chip-Zeile beim Scrollen animiert (animateContentSize) statt abrupt | Erledigt (commit) |
 | 31 | Verzögertes Collapse + kompakterer oberer Bereich | Chip-Zeile klappt erst ein, wenn das oberste Ordner-Element oben erreicht ist (Schwelle = gemessene volle Header-Höhe); leerer Info-Block (Berechtigung/Scan) wird nicht gerendert, wenn nichts anzuzeigen ist – kein Leerraum unter dem App-Header | Erledigt (commit) |
 | 32 | Bilingual (EN default, DE) + Doku | Alle UI-Texte in String-Ressourcen: values = Englisch (Default), values-de = Deutsch; README mit Story-Einstieg, englischer Guide (GUIDE.md) und Build-Hinweis am Ende | Erledigt (commit) |
+| 33 | Ordner im Dateimanager öffnen | Open-in-new-Icon im Ordner-Header öffnet den Ordner per FileProvider (content://, nötig ab targetSdk 35) im externen Dateimanager (ACTION_VIEW „resource/folder“, Fallback ohne MIME-Typ, Chooser) | Erledigt (commit) |
 
 ## Teststrategie (testgetrieben)
 - Jede Domain-Logik (Scan, Gruppierung, Konflikt-Counter) erhält zuerst Unit-Tests, dann Implementierung (Red → Green).
