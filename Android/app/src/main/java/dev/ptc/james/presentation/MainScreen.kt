@@ -5,6 +5,8 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Environment
+import android.provider.DocumentsContract
 import android.provider.Settings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -109,24 +111,40 @@ import kotlin.math.roundToInt
 private data class ChipDrag(val extension: String, val position: Offset)
 
 /**
- * Öffnet einen Ordner in einem externen Dateimanager. Nutzt FileProvider (content://),
- * da file://-URIs ab targetSdk 24 an andere Apps nicht mehr weitergegeben werden dürfen.
+ * Öffnet einen Ordner im Dateimanager – direkt in diesem Ordner.
+ * Pfade auf dem externen Speicher (z. B. Download) gehen über die DocumentsContract-URI
+ * des Systems („primary:…“), die den System-Dateimanager genau in diesem Ordner öffnet.
+ * Alle anderen Pfade fallen auf FileProvider (content://) zurück, da file://-URIs ab
+ * targetSdk 24 an andere Apps nicht mehr weitergegeben werden dürfen.
  */
 private fun openInFileManager(context: Context, path: String) {
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", File(path))
+    val file = File(path)
+    val externalRoot = Environment.getExternalStorageDirectory().absolutePath
+    val docUri = if (file.absolutePath.startsWith(externalRoot)) {
+        val rel = file.absolutePath.removePrefix(externalRoot).trimStart('/')
+        DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:$rel")
+    } else null
+
     val intent = Intent(Intent.ACTION_VIEW).apply {
-        setDataAndType(uri, "resource/folder")
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        if (docUri != null) {
+            setDataAndType(docUri, "vnd.android.document/directory")
+        } else {
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            setDataAndType(uri, "resource/folder")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
     }
     try {
-        context.startActivity(Intent.createChooser(intent, context.getString(R.string.open_in_file_manager)))
+        context.startActivity(intent)
     } catch (e: ActivityNotFoundException) {
-        // Fallback: ohne MIME-Typ versuchen
+        // Fallback: FileProvider-URI über Chooser (Dateimanager ohne DocumentsContract-Support)
         try {
-            context.startActivity(Intent(Intent.ACTION_VIEW).apply {
-                data = uri
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            val fallback = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "resource/folder")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            })
+            }
+            context.startActivity(Intent.createChooser(fallback, context.getString(R.string.open_in_file_manager)))
         } catch (_: ActivityNotFoundException) {
             // kein Dateimanager installiert – nichts weiter tun
         }
@@ -802,6 +820,7 @@ private fun FolderHeader(
                     modifier = Modifier.size(18.dp)
                 )
             }
+            Spacer(modifier = Modifier.width(8.dp))
             Icon(
                 imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                 contentDescription = stringResource(if (expanded) R.string.cd_collapse else R.string.cd_expand),
