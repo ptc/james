@@ -40,7 +40,8 @@
 | 22 | Zuweisungs-Darstellung | Jede Zuweisung als Karte: Ordnername + Pfad, darunter die Suffixe als bunte Chips (Farbe wie Endungs-Chip) mit Check-Icon | Erledigt (commit) |
 | 23 | Einkommunen-Layout | Oben Endungs-Chips volle Breite, darunter Ordnerliste volle Breite mit zugewiesenen Suffix-Chips in der Zeile unter dem Ordnernamen; Auto-Scroll am Bildschirmrand beim Drag | Erledigt (commit) |
 | 24 | Datei-Anzahl pro Ordner + gestaffelter Scroll | Ordnerzeile zeigt Datei-Anzahl als Badge („12 Dateien“); Auto-Scroll mit kubischer Geschwindigkeitskennlinie | Erledigt (commit) |
-| 25 | Auto-Scan + Menü | Scan automatisch beim App-Start und nach Root-Wechsel; manuell per Button oder Overflow-Menü (⋮ → „Scan durchführen“) | Erledigt (commit) |
+| 25 | Auto-Scan + Menü | Scan automatisch beim App-Start und nach Root-Wechsel; manuell per Button (Overflow-Menü später entfernt) | Erledigt (commit) |
+| 26 | Responsives Layout | Telefon: Chips oben als fixierte Horizontal-Zeile, Ordnerliste scrollt darunter; Tablet (≥600 dp): Chips links, Ordnerliste rechts scrollbar, getrennt durch VerticalDivider | Erledigt (commit) |
 
 ## Teststrategie (testgetrieben)
 - Jede Domain-Logik (Scan, Gruppierung, Konflikt-Counter) erhält zuerst Unit-Tests, dann Implementierung (Red → Green).
