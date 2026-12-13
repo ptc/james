@@ -5,7 +5,8 @@
 <h1 align="center">James</h1>
 
 <p align="center">
-  <em>Tidy up any folder in seconds — drag a tag onto a folder, hit run, done.</em>
+  <em>A diligent butler for your folders — everything in its place, sir.</em><br/>
+  <em>Tidy up any folder in seconds: drag a tag onto a folder, hit run, done.</em>
 </p>
 
 <p align="center">
