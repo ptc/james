@@ -281,6 +281,10 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _state.update { it.copy(running = true, message = null, progressDone = 0, progressTotal = 0) }
             try {
+                // Vor jedem Run frisch scannen, damit Zähler und Verschiebung konsistent sind
+                // (sonst wären lastScannedFiles leer, wenn ohne vorherigen Scan „Run“ gedrückt wurde)
+                val skipDirs = state.value.assignments.map { it.targetFolderPath }.toSet()
+                lastScannedFiles = scanner.scan(root, skipDirs)
                 var moved = 0
                 for (assignment in state.value.assignments) {
                     val relevant = filesForAssignment(lastScannedFiles, assignment)
