@@ -39,10 +39,15 @@ jobs:
         run: echo "sdk.dir=${ANDROID_HOME:-$ANDROID_SDK_ROOT}" > Android/local.properties
 
       # Keystore aus GitHub-Secret (base64) laden – ohne Secret bleibt die APK unsigned
-      # und ist auf dem Gerät nicht installierbar.
+      # und ist auf dem Gerät nicht installierbar. Der secrets-Kontext darf nicht in
+      # step-if stehen, deshalb die Prüfung im Shell-Skript über eine env-Variable.
       - name: Keystore aus Secret wiederherstellen
-        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
-        run: printf '%s' "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > Android/release.jks
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > Android/release.jks
+          fi
 
       - name: Release-APK bauen und signieren (Tag als Versionsname)
         working-directory: Android
@@ -53,7 +58,10 @@ jobs:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew :app:assembleRelease --no-daemon -PversionName=${{ github.ref_name }} -Dorg.gradle.java.home=$JAVA_HOME
+        run: |
+          # ohne Keystore-Datei (kein Secret konfiguriert) unsigned bauen
+          [ -s release.jks ] || unset KEYSTORE_PATH
+          ./gradlew :app:assembleRelease --no-daemon -PversionName=${{ github.ref_name }} -Dorg.gradle.java.home=$JAVA_HOME
 
       - name: APK mit Tag-Namen versehen (signiert, sonst unsigned)
         run: |
