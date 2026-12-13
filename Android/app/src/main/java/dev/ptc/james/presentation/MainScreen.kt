@@ -106,16 +106,23 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
     var contentBounds by remember { mutableStateOf<Rect?>(null) }
     val scrollState = rememberScrollState()
 
-    // Auto-Scroll am oberen/unteren Bildschirmrand während des Drags
+    // Auto-Scroll am oberen/unteren Bildschirmrand während des Drags – organisch:
+    // Geschwindigkeit hängt quadratisch von der Eindringtiefe in die Randzone ab
     LaunchedEffect(drag) {
         while (drag != null) {
             val d = drag!!
             val bounds = contentBounds
             if (bounds != null) {
                 val edge = AUTOSCROLL_EDGE_DP * context.resources.displayMetrics.density
-                when {
-                    d.position.y < bounds.top + edge -> scrollState.scrollBy(-160f)
-                    d.position.y > bounds.bottom - edge -> scrollState.scrollBy(160f)
+                val maxSpeed = 14f // px pro 16-ms-Tick bei voller Eindringtiefe
+                val intensity = when {
+                    d.position.y < bounds.top + edge -> ((bounds.top + edge - d.position.y) / edge).coerceIn(0f, 1f)
+                    d.position.y > bounds.bottom - edge -> ((d.position.y - (bounds.bottom - edge)) / edge).coerceIn(0f, 1f)
+                    else -> 0f
+                }
+                if (intensity > 0f) {
+                    val speed = intensity * intensity * maxSpeed
+                    if (d.position.y < bounds.top + edge) scrollState.scrollBy(-speed) else scrollState.scrollBy(speed)
                 }
             }
             delay(16)
