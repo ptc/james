@@ -42,4 +42,4 @@ That's it. James takes care of the rest.
 
 ---
 
-*James — because every download folder deserves a good name.*
+*James — a diligent butler for your folders. Everything in its place, sir.*
