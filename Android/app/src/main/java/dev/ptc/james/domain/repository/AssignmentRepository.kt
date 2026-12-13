@@ -26,4 +26,10 @@ interface AssignmentRepository {
 
     /** Speichert den Darstellungsmodus. */
     suspend fun setThemeMode(mode: ThemeMode)
+
+    /** Liefert, ob die `.james`-Config-Datei im Root-Ordner geschrieben werden soll (Default: true). */
+    suspend fun getJamesConfigEnabled(): Boolean
+
+    /** Speichert die `.james`-Config-Einstellung. */
+    suspend fun setJamesConfigEnabled(enabled: Boolean)
 }

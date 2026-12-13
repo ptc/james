@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
 
 /**
  * Zentrales ViewModel: hält den UI-State und verdrahtet Domain-Logik mit der Data-Schicht.
@@ -63,6 +64,8 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
         val running: Boolean = false,
         /** Darstellungsmodus (System/Hell/Dunkel) – in den Einstellungen änderbar. */
         val themeMode: ThemeMode = ThemeMode.SYSTEM,
+        /** Ob die `.james`-Config-Datei im Root-Ordner geschrieben wird (Default: an). */
+        val jamesConfigEnabled: Boolean = true,
         val progressDone: Int = 0,
         val progressTotal: Int = 0,
         val message: String? = null
@@ -82,6 +85,7 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
                     rootPath = root,
                     assignments = repository.getAssignments(),
                     themeMode = repository.getThemeMode(),
+                    jamesConfigEnabled = repository.getJamesConfigEnabled(),
                     hasAllFilesAccess = Environment.isExternalStorageManager()
                 )
             }
@@ -119,11 +123,30 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Persistiert Zuweisungen im DataStore UND als `.james`-Datei im Root-Ordner. */
+    /** Persistiert Zuweisungen im DataStore UND (falls aktiviert) als `.james`-Datei im Root-Ordner. */
     private suspend fun persistAssignments(assignments: List<FolderAssignment>) {
         repository.setAssignments(assignments)
         state.value.rootPath?.let { root ->
-            runCatching { JamesConfigFile.write(root, assignments) }
+            if (state.value.jamesConfigEnabled) {
+                runCatching { JamesConfigFile.write(root, assignments) }
+            }
+        }
+    }
+
+    /** Schaltet die `.james`-Config-Datei in den Einstellungen um (Default: an). */
+    fun setJamesConfigEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.setJamesConfigEnabled(enabled)
+            _state.update { it.copy(jamesConfigEnabled = enabled) }
+            state.value.rootPath?.let { root ->
+                if (enabled) {
+                    // sofort aktuelle Zuweisungen schreiben
+                    runCatching { JamesConfigFile.write(root, state.value.assignments) }
+                } else {
+                    // deaktiviert: vorhandene Datei entfernen
+                    runCatching { File(root, JamesConfigFile.FILE_NAME).delete() }
+                }
+            }
         }
     }
 

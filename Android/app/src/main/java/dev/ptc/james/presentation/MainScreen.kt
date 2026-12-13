@@ -66,6 +66,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -241,6 +242,7 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
             onDismiss = { showSettings = false },
             onChangeRoot = { viewModel.openRootBrowser() },
             onThemeModeChange = { viewModel.setThemeMode(it) },
+            onJamesConfigChange = { viewModel.setJamesConfigEnabled(it) },
             onGrantPermission = {
                 val intent = Intent(
                     Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
@@ -925,7 +927,8 @@ private fun SettingsDialog(
     onDismiss: () -> Unit,
     onChangeRoot: () -> Unit,
     onGrantPermission: () -> Unit,
-    onThemeModeChange: (ThemeMode) -> Unit
+    onThemeModeChange: (ThemeMode) -> Unit,
+    onJamesConfigChange: (Boolean) -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -952,6 +955,21 @@ private fun SettingsDialog(
                             }
                         )
                     }
+                }
+                // .james-Config-Datei im Root-Ordner (Default: an)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        stringResource(R.string.settings_james_config),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(
+                        checked = state.jamesConfigEnabled,
+                        onCheckedChange = onJamesConfigChange
+                    )
                 }
                 Text(stringResource(R.string.root_folder_label), style = MaterialTheme.typography.titleSmall)
                 Text(

@@ -3,6 +3,7 @@ package dev.ptc.james.data.prefs
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -17,6 +18,7 @@ private val Context.assignmentDataStore: DataStore<Preferences> by preferencesDa
 private val KEY_ROOT_PATH = stringPreferencesKey("root_path")
 private val KEY_ASSIGNMENTS = stringPreferencesKey("assignments")
 private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
+private val KEY_JAMES_CONFIG = booleanPreferencesKey("james_config_enabled")
 
 /**
  * DataStore-basierte Implementierung des [AssignmentRepository].
@@ -43,5 +45,12 @@ class AssignmentRepositoryImpl(private val context: Context) : AssignmentReposit
 
     override suspend fun setThemeMode(mode: ThemeMode) {
         store.edit { it[KEY_THEME_MODE] = mode.key }
+    }
+
+    override suspend fun getJamesConfigEnabled(): Boolean =
+        store.data.first()[KEY_JAMES_CONFIG] ?: true // Default: an
+
+    override suspend fun setJamesConfigEnabled(enabled: Boolean) {
+        store.edit { it[KEY_JAMES_CONFIG] = enabled }
     }
 }

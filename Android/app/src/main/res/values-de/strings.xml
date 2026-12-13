@@ -56,6 +56,7 @@
     <!-- Einstellungen -->
     <string name="settings_title">Einstellungen</string>
     <string name="settings_appearance">Darstellung</string>
+    <string name="settings_james_config">„.james"-Config-Datei im Root-Ordner schreiben</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Hell</string>
     <string name="theme_dark">Dunkel</string>
