@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -251,67 +252,79 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
         }
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .onGloballyPositioned { contentBounds = it.boundsInWindow() }
-                    .verticalScroll(scrollState)
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                if (!state.hasAllFilesAccess) {
-                    Text(
-                        text = "„Zugriff auf alle Dateien“ fehlt – in den Einstellungen erteilen.",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-
-                FilledTonalButton(
-                    onClick = { viewModel.scan() },
-                    enabled = state.rootPath != null && !state.scanning && state.hasAllFilesAccess,
-                    modifier = Modifier.fillMaxWidth()
+            Column(modifier = Modifier.fillMaxSize()) {
+                // --- Oben fixiert: Endungs-Chips als eine horizontal scrollbare Zeile ---
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(if (state.scanning) "Scanne…" else "Scan starten")
-                }
-                if (state.scanning) {
-                    CircularProgressIndicator()
-                }
+                    if (!state.hasAllFilesAccess) {
+                        Text(
+                            text = "„Zugriff auf alle Dateien“ fehlt – in den Einstellungen erteilen.",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
 
-                // --- Oben: Endungs-Chips über die volle Breite ---
-                if (state.chips.isNotEmpty()) {
-                    Text("Endungen – per Langdruck auf einen Ordner unten ziehen:", style = MaterialTheme.typography.titleMedium)
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    FilledTonalButton(
+                        onClick = { viewModel.scan() },
+                        enabled = state.rootPath != null && !state.scanning && state.hasAllFilesAccess,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        state.chips.forEach { chip ->
-                            DraggableChip(
-                                chip = chip,
-                                selected = chip.extension in state.selectedExtensions,
-                                assigned = chip.extension in assignedExtensions,
-                                onToggle = { viewModel.toggleChip(chip.extension) },
-                                onDragStart = { globalPos -> drag = ChipDrag(chip.extension, globalPos) },
-                                onDragMove = { amount ->
-                                    drag?.let { d -> drag = d.copy(position = d.position + amount) }
-                                },
-                                onDragEnd = {
-                                    val d = drag
-                                    if (d != null) {
-                                        val target = folderBounds.entries
-                                            .firstOrNull { it.value.contains(d.position) }
-                                            ?.key
-                                        if (target != null) {
-                                            viewModel.assignChipsToFolder(setOf(d.extension), target)
+                        Text(if (state.scanning) "Scanne…" else "Scan starten")
+                    }
+                    if (state.scanning) {
+                        CircularProgressIndicator()
+                    }
+
+                    if (state.chips.isNotEmpty()) {
+                        Text("Endungen – per Langdruck auf einen Ordner unten ziehen:", style = MaterialTheme.typography.titleMedium)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            state.chips.forEach { chip ->
+                                DraggableChip(
+                                    chip = chip,
+                                    selected = chip.extension in state.selectedExtensions,
+                                    assigned = chip.extension in assignedExtensions,
+                                    onToggle = { viewModel.toggleChip(chip.extension) },
+                                    onDragStart = { globalPos -> drag = ChipDrag(chip.extension, globalPos) },
+                                    onDragMove = { amount ->
+                                        drag?.let { d -> drag = d.copy(position = d.position + amount) }
+                                    },
+                                    onDragEnd = {
+                                        val d = drag
+                                        if (d != null) {
+                                            val target = folderBounds.entries
+                                                .firstOrNull { it.value.contains(d.position) }
+                                                ?.key
+                                            if (target != null) {
+                                                viewModel.assignChipsToFolder(setOf(d.extension), target)
+                                            }
                                         }
+                                        drag = null
                                     }
-                                    drag = null
-                                }
-                            )
+                                )
+                            }
                         }
                     }
                 }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                // --- Darunter: Ordnerliste über die volle Breite ---
+                // --- Darunter: Ordnerliste scrollt alleine ---
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .onGloballyPositioned { contentBounds = it.boundsInWindow() }
+                        .verticalScroll(scrollState)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                 Text("Zielordner", style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { viewModel.openTargetBrowser() }, modifier = Modifier.weight(1f)) {
@@ -347,7 +360,8 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                 if (state.message != null) {
                     Text(state.message!!, style = MaterialTheme.typography.bodyMedium)
                 }
-            }
+                }  // scrollbare Ordnerliste
+            }  // äußere Column
 
             // Drag-Ghost
             drag?.let { d ->
