@@ -396,9 +396,13 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                             val top = listBounds?.top
                             if (head != null && top != null) {
                                 val compactH = if (chipsHeaderCompact > 0f) chipsHeaderCompact else with(density) { 56.dp.toPx() }
+                                val expandedH = if (chipsHeaderExpanded > 0f) chipsHeaderExpanded else compactH
+                                // einklappen, sobald der Ordnerkopf die kompakte Header-Kante erreicht;
+                                // ausklappen erst, wenn beim Zurückscrollen die halbe Differenz
+                                // zwischen ausgeklappter und kompakter Höhe zurückgelegt ist
                                 if (!chipsCompact && head <= top + compactH) {
                                     chipsCompact = true
-                                } else if (chipsCompact && chipsHeaderExpanded > 0f && head > top + chipsHeaderExpanded) {
+                                } else if (chipsCompact && head > top + compactH - (expandedH - compactH).coerceAtLeast(0f) / 2f) {
                                     chipsCompact = false
                                 }
                             }
