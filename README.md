@@ -54,6 +54,12 @@ Step-by-step instructions: [GUIDE.md](GUIDE.md)
 
 ---
 
+## Disclaimer
+
+**Use at your own risk.** James moves real files on your device. It asks for confirmation
+before every run and never overwrites anything (date prefixes + conflict counters), but
+moving files is still a destructive operation — check the assignments before you hit Run.
+
 ## Building the app
 
 The app is a native Android project (Kotlin + Jetpack Compose) in the `Android/` folder and builds with the Gradle wrapper — no Android Studio required:
