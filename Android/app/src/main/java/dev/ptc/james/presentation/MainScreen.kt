@@ -7,7 +7,6 @@ import android.provider.Settings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.horizontalScroll
@@ -405,14 +404,22 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
                                 .padding(horizontal = 16.dp)
                                 .onGloballyPositioned { listBounds = it.boundsInWindow() }
                                 .pointerInput(chipsCompact) {
-                                    detectDragGestures { _, dragAmount ->
-                                        // Ausklappen erst, wenn ganz oben und weiter nach unten gezogen wird
-                                        if (chipsCompact &&
-                                            listScrollState.firstVisibleItemIndex == 0 &&
-                                            listScrollState.firstVisibleItemScrollOffset <= 0 &&
-                                            dragAmount.y > 0f
-                                        ) {
-                                            chipsCompact = false
+                                    // Ausklappen erst, wenn ganz oben und weiter nach unten gezogen wird.
+                                    // Positionen direkt auslesen: detectDragGestures sähe den Pull nicht,
+                                    // weil das Scrollable die Events konsumiert.
+                                    awaitPointerEventScope {
+                                        while (true) {
+                                            val event = awaitPointerEvent()
+                                            for (change in event.changes) {
+                                                val delta = change.position - change.previousPosition
+                                                if (chipsCompact &&
+                                                    listScrollState.firstVisibleItemIndex == 0 &&
+                                                    listScrollState.firstVisibleItemScrollOffset <= 0 &&
+                                                    delta.y > 0f
+                                                ) {
+                                                    chipsCompact = false
+                                                }
+                                            }
                                         }
                                     }
                                 }
