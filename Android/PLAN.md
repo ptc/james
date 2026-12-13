@@ -36,7 +36,8 @@
 | 18 | Zweispalten-Layout + Auto-Scroll | Ordnerliste als eigene rechte Spalte (LazyColumn); beim Drag nahe am oberen/unteren Rand auto-scrollt die Liste | Erledigt (commit) |
 | 19 | UI-Redesign | Settings-Dialog (Zahnrad: Root-Wahl + Berechtigung), Run als feste Bottom-Bar mit Fortschritt, Check-Icon auf zugewiesenen Chips, konsistentes 8/12-dp-Spacing, Ellipsis-Texte | Erledigt (commit) |
 | 20 | Scroll-Fix + M3-Polish | Chip-Drag erst nach Long-Press (vertical scroll in Chip-Liste wieder möglich), Scan als FilledTonalButton, Ordnerliste mit surfaceContainer-Hintergrund abgesetzt | Erledigt (commit) |
-| 21 | Datums-Präfix beim Verschieben | Zieldateien erhalten „yyyy-MM-dd_“ vom Erstellungsdatum (NIO creationTime, Fallback lastModified); Konflikt-Counter dahinter: „2024-05-01_foto_1.jpg“ | Erledigt (commit) |
+| 21 | Datums-Präfix beim Verschieben | Zieldateien erhalten „yyyy-MM-dd_“ vom Erstellungsdatum (NIO creationTime, Fallback lastModified); Konflikt-Counter Dahinter: „2024-05-01_foto_1.jpg“ | Erledigt (commit) |
+| 22 | Zuweisungs-Darstellung | Jede Zuweisung als Karte: Ordnername + Pfad, darunter die Suffixe als bunte Chips (Farbe wie Endungs-Chip) mit Check-Icon | Erledigt (commit) |
 
 ## Teststrategie (testgetrieben)
 - Jede Domain-Logik (Scan, Gruppierung, Konflikt-Counter) erhält zuerst Unit-Tests, dann Implementierung (Red → Green).

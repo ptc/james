@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -553,29 +554,61 @@ private fun RootBrowserDialog(
     )
 }
 
+/**
+ * Zuweisungs-Karte: Ordner oben, darunter die zugewiesenen Suffixe als bunte Chips
+ * (gleiche Farbe wie der jeweilige Endungs-Chip in der Übersicht).
+ */
 @Composable
 private fun AssignmentCard(assignment: FolderAssignment, onRemove: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth()) {
-        Row(
+        Column(
             modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = assignment.extensions.joinToString(", ") { it.ifEmpty { "(ohne Endung)" } },
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    assignment.targetFolderPath,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Folder, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = File(assignment.targetFolderPath).name,
+                        style = MaterialTheme.typography.bodyLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        assignment.targetFolderPath,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                IconButton(onClick = onRemove) {
+                    Icon(Icons.Default.Delete, contentDescription = "Zuweisung entfernen")
+                }
             }
-            IconButton(onClick = onRemove) {
-                Icon(Icons.Default.Delete, contentDescription = "Zuweisung entfernen")
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                assignment.extensions.sorted().forEach { ext ->
+                    val color = colorForExtension(ext)
+                    AssistChip(
+                        onClick = {},
+                        label = { Text(if (ext.isEmpty()) "(ohne Endung)" else ext) },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        },
+                        colors = androidx.compose.material3.AssistChipDefaults.assistChipColors(
+                            containerColor = color.copy(alpha = 0.25f),
+                            labelColor = color.copy(alpha = 0.95f),
+                            leadingIconContentColor = color
+                        )
+                    )
+                }
             }
         }
     }
