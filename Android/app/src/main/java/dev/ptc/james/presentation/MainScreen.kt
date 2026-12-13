@@ -102,6 +102,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.ptc.james.R
 import dev.ptc.james.domain.model.ExtensionChip
 import dev.ptc.james.domain.model.FolderFileInfo
+import dev.ptc.james.domain.model.ThemeMode
 import dev.ptc.james.domain.util.formatSize
 import kotlinx.coroutines.delay
 import java.io.File
@@ -239,6 +240,7 @@ fun MainScreen(viewModel: JamesViewModel = viewModel()) {
             state = state,
             onDismiss = { showSettings = false },
             onChangeRoot = { viewModel.openRootBrowser() },
+            onThemeModeChange = { viewModel.setThemeMode(it) },
             onGrantPermission = {
                 val intent = Intent(
                     Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
@@ -915,13 +917,35 @@ private fun SettingsDialog(
     state: JamesViewModel.UiState,
     onDismiss: () -> Unit,
     onChangeRoot: () -> Unit,
-    onGrantPermission: () -> Unit
+    onGrantPermission: () -> Unit,
+    onThemeModeChange: (ThemeMode) -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                // Darstellungsmodus: System / Hell / Dunkel als Toggle-Chips
+                Text(stringResource(R.string.settings_appearance), style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ThemeMode.entries.forEach { mode ->
+                        FilterChip(
+                            selected = state.themeMode == mode,
+                            onClick = { onThemeModeChange(mode) },
+                            label = {
+                                Text(
+                                    stringResource(
+                                        when (mode) {
+                                            ThemeMode.SYSTEM -> R.string.theme_system
+                                            ThemeMode.LIGHT -> R.string.theme_light
+                                            ThemeMode.DARK -> R.string.theme_dark
+                                        }
+                                    )
+                                )
+                            }
+                        )
+                    }
+                }
                 Text(stringResource(R.string.root_folder_label), style = MaterialTheme.typography.titleSmall)
                 Text(
                     text = state.rootPath ?: stringResource(R.string.root_default),

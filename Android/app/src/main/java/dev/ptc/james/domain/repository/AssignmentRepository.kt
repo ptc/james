@@ -1,6 +1,7 @@
 package dev.ptc.james.domain.repository
 
 import dev.ptc.james.domain.model.FolderAssignment
+import dev.ptc.james.domain.model.ThemeMode
 
 /**
  * Port für die Persistenz von Root-Ordner und Chip-Zuweisungen.
@@ -19,4 +20,10 @@ interface AssignmentRepository {
 
     /** Ersetzt alle Chip→Ordner-Zuweisungen. */
     suspend fun setAssignments(assignments: List<FolderAssignment>)
+
+    /** Liefert den gespeicherten Darstellungsmodus (System/Hell/Dunkel). */
+    suspend fun getThemeMode(): ThemeMode
+
+    /** Speichert den Darstellungsmodus. */
+    suspend fun setThemeMode(mode: ThemeMode)
 }

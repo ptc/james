@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dev.ptc.james.domain.model.FolderAssignment
+import dev.ptc.james.domain.model.ThemeMode
 import dev.ptc.james.domain.repository.AssignmentRepository
 import kotlinx.coroutines.flow.first
 
@@ -15,6 +16,7 @@ private val Context.assignmentDataStore: DataStore<Preferences> by preferencesDa
 
 private val KEY_ROOT_PATH = stringPreferencesKey("root_path")
 private val KEY_ASSIGNMENTS = stringPreferencesKey("assignments")
+private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
 
 /**
  * DataStore-basierte Implementierung des [AssignmentRepository].
@@ -34,5 +36,12 @@ class AssignmentRepositoryImpl(private val context: Context) : AssignmentReposit
 
     override suspend fun setAssignments(assignments: List<FolderAssignment>) {
         store.edit { it[KEY_ASSIGNMENTS] = AssignmentCodec.encode(assignments) }
+    }
+
+    override suspend fun getThemeMode(): ThemeMode =
+        ThemeMode.fromKey(store.data.first()[KEY_THEME_MODE])
+
+    override suspend fun setThemeMode(mode: ThemeMode) {
+        store.edit { it[KEY_THEME_MODE] = mode.key }
     }
 }

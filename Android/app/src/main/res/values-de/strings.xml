@@ -54,6 +54,10 @@
 
     <!-- Einstellungen -->
     <string name="settings_title">Einstellungen</string>
+    <string name="settings_appearance">Darstellung</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Hell</string>
+    <string name="theme_dark">Dunkel</string>
     <string name="root_folder_label">Root-Ordner</string>
     <string name="root_default">(Default: Download)</string>
     <string name="change_root">Root-Ordner ändern…</string>

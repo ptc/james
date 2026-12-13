@@ -12,6 +12,7 @@ import dev.ptc.james.data.prefs.AssignmentRepositoryImpl
 import dev.ptc.james.domain.model.ExtensionChip
 import dev.ptc.james.domain.model.FileEntry
 import dev.ptc.james.domain.model.FolderAssignment
+import dev.ptc.james.domain.model.ThemeMode
 import dev.ptc.james.domain.move.filesForAssignment
 import dev.ptc.james.domain.move.planMoves
 import dev.ptc.james.domain.scan.FolderScanner
@@ -59,6 +60,8 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
         val browseMode: BrowseMode = BrowseMode.ROOT,
         val scanning: Boolean = false,
         val running: Boolean = false,
+        /** Darstellungsmodus (System/Hell/Dunkel) – in den Einstellungen änderbar. */
+        val themeMode: ThemeMode = ThemeMode.SYSTEM,
         val progressDone: Int = 0,
         val progressTotal: Int = 0,
         val message: String? = null
@@ -77,6 +80,7 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
                 it.copy(
                     rootPath = root,
                     assignments = repository.getAssignments(),
+                    themeMode = repository.getThemeMode(),
                     hasAllFilesAccess = Environment.isExternalStorageManager()
                 )
             }
@@ -92,6 +96,14 @@ class JamesViewModel(application: Application) : AndroidViewModel(application) {
     /** Aktualisiert den Status der Berechtigung „Zugriff auf alle Dateien“ (z. B. nach Rückkehr aus den Settings). */
     fun refreshPermissionStatus() {
         _state.update { it.copy(hasAllFilesAccess = Environment.isExternalStorageManager()) }
+    }
+
+    /** Setzt den Darstellungsmodus (System/Hell/Dunkel) und speichert ihn persistent. */
+    fun setThemeMode(mode: ThemeMode) {
+        viewModelScope.launch {
+            repository.setThemeMode(mode)
+            _state.update { it.copy(themeMode = mode) }
+        }
     }
 
     /** Setzt den Root-Ordner (Pfad), speichert ihn persistent, lädt die Unterordner und startet automatisch einen Scan. */
