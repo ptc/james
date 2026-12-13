@@ -463,6 +463,13 @@ private fun FolderDropTarget(
                     Spacer(modifier = Modifier.width(4.dp))
                 }
             }
+            Text(
+                text = folderPath,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
             if (assignedExtensions.isNotEmpty()) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
