@@ -17,7 +17,7 @@
 | # | Feature / Schritt | Beschreibung | Status |
 |---|-------------------|--------------|--------|
 | 1 | Projekt-Setup | Gradle-Projekt (Kotlin, Compose, Material 3, DataStore, Test-Abhängigkeiten), Package-Struktur, CI-lose Basis | Erledigt (commit) |
-| 2 | Domain-Modell | Reine Kotlin-Modelle: `FileEntry`, `ExtensionGroup`, `FolderAssignment` | Offen |
+| 2 | Domain-Modell | Reine Kotlin-Modelle: `FileEntry`, `FolderAssignment` + Endungs-Logik (`fileExtension`, unit-getestet) | Erledigt (commit) |
 | 3 | Datei-Scan (Domain + Data) | Scannt Dateinamen im Root-Ordner, sammelt Dateitypen nach Endung (Unit-getestet) | Offen |
 | 4 | Endungs-Chips | Ein Chip pro gefundener Endung (keine automatische Typ-Gruppierung/Kategorien); Gruppierung erfolgt manuell durch den Nutzer | Offen |
 | 5 | Persistenz der Zuweisungen | DataStore: Root-Ordner + Chip→Ordner-Mapping speichern/laden | Offen |
